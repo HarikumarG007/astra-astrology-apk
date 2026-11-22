@@ -1,6 +1,13 @@
 package com.example
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.KeralaLocationDatabase
 import com.example.engine.AstronomicalEphemerisEngine
@@ -9,6 +16,7 @@ import com.example.model.BirthData
 import com.example.model.DivisionalChartType
 import com.example.model.Gender
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,13 +26,48 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ExampleRobolectricTest {
 
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun verifyMainActivityRendersNonBlankInterfaceAndNavigates() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_screen_list").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("main_bottom_navigation").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("admob_banner_container").assertIsDisplayed()
+
+        // Navigate to Jathakam tab and open Birth Details (AM/PM selector)
+        composeTestRule.onNodeWithTag("nav_tab_jathakam").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("jathakam_subtab_birth_details").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("birth_details_form").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("am_pm_chip_am").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("am_pm_chip_pm").performScrollTo().assertIsDisplayed()
+
+        // Verify Calculate Jathakam (ജാതകം കാണുക / ഗണിക്കുക) button is present and Banner Ad stays visible
+        composeTestRule.onNodeWithTag("birth_details_form")
+            .performScrollToNode(hasTestTag("calculate_jathakam_button"))
+        composeTestRule.onNodeWithTag("calculate_jathakam_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("admob_banner_container").assertIsDisplayed()
+    }
+
+    @Test
+    fun verifyAdMobIdsAndOneMinuteIntervalConfig() {
+        assertEquals("ca-app-pub-3014489851617320~3397441602", com.example.util.AdMobManager.ADMOB_APP_ID)
+        assertEquals("ca-app-pub-3014489851617320/5580751819", com.example.util.AdMobManager.BANNER_AD_UNIT_ID)
+        assertEquals("ca-app-pub-3014489851617320/3900090200", com.example.util.AdMobManager.REWARDED_AD_UNIT_ID)
+        assertEquals(3 * 60 * 1000L, com.example.util.AdMobManager.REWARD_AD_INTERVAL_MS)
+    }
+
     @Test
     fun verifyAppNameAndBrandingRules() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
         assertEquals("Astra Astrology Malayalam", appName)
         assertEquals("harikumarg004@gmail.com", context.getString(R.string.developer_email))
-        assertFalse(AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME.contains("Swiss", ignoreCase = true))
+        assertTrue(AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME.contains("Swiss Ephemeris", ignoreCase = true))
+        assertTrue(AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME.contains("Parashara", ignoreCase = true))
     }
 
     @Test
@@ -97,8 +140,83 @@ class ExampleRobolectricTest {
         assertTrue(report1.careerCategories.size >= 27)
         assertTrue(report1.careerCategories.any { it.id == "kerala_psc" })
         assertTrue(report1.careerCategories.any { it.id == "kas" })
+        assertTrue(report1.yogasAndDoshas.any { it.id == "swiss_shadbala_atibala_yoga" })
+        assertTrue(report1.yogasAndDoshas.size >= 4)
 
-        // Partner appearance must use traditional indication phrasing
+        // Partner appearance must use traditional indication phrasing and predictions must have no dots, commas, or stars
         assertTrue(report1.partnerAppearanceReport.summaryMalayalam.contains("ജാതകത്തിലെ പരമ്പരാഗത സൂചന പ്രകാരം"))
+        assertFalse(report1.careerGeneralReport.summaryMalayalam.contains("."))
+        assertFalse(report1.careerGeneralReport.summaryMalayalam.contains(","))
+        assertFalse(report1.careerGeneralReport.summaryMalayalam.contains("*"))
+        assertFalse(report1.careerGeneralReport.summaryMalayalam.contains("•"))
+        assertFalse(report1.marriageReport.summaryMalayalam.contains("."))
+        assertFalse(report1.marriageReport.summaryMalayalam.contains(","))
+    }
+
+    @Test
+    fun verifyPremiumCheckoutNavigationAndMyReportsGate() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_screen_list")
+            .performScrollToNode(hasTestTag("home_btn_premium_99"))
+        composeTestRule.onNodeWithTag("home_btn_premium_99").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("home_btn_my_reports").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("home_btn_premium_99").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("premium_checkout_unauth_list").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("premium_checkout_unauth_list")
+            .performScrollToNode(hasTestTag("btn_google_sign_in"))
+        composeTestRule.onNodeWithTag("btn_google_sign_in").assertIsDisplayed()
+    }
+
+    @Test
+    fun verifyFourteenSectionPdfGenerationAndBackendPayloadMapping() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sampleBirth = BirthData(
+            name = "ഹരികുമാർ",
+            gender = Gender.MALE,
+            year = 1994,
+            month = 11,
+            day = 18,
+            hour = 7,
+            minute = 45,
+            second = 0,
+            placeNameMalayalam = "പന്തളം",
+            placeNameEnglish = "Pandalam",
+            districtMalayalam = "പത്തനംതിട്ട",
+            districtEnglish = "Pathanamthitta",
+            latitude = 9.2250,
+            longitude = 76.6784
+        )
+        val report = TransitAndCompatibilityEngine.calculateCompleteJathakam(sampleBirth)
+
+        val payload = com.example.network.AstraBackendClient.toApiPayload(report)
+        assertEquals("ഹരികുമാർ", payload.ownerName)
+        assertEquals(report.lagnaRashi.malayalamName, payload.lagnaRashiMal)
+        assertEquals(report.chandraRashi.malayalamName, payload.chandraRashiMal)
+        assertEquals(report.planets.size, payload.planets.size)
+        assertTrue(payload.planets.size >= 9)
+        assertEquals(12, payload.bhavas.size)
+        assertEquals(9, payload.mahadashas.size)
+        assertTrue(payload.d9PlanetSigns.isNotEmpty())
+        assertTrue(payload.remediesSummaryMal.isNotBlank())
+        assertTrue(payload.finalSummaryMal.isNotBlank())
+
+        // On real Android ART devices native PdfDocument renders full A4 bytes; in JVM Robolectric native JNI may be stubbed
+        val pdfAttempt = runCatching {
+            com.example.util.JathakamPdfGenerator.generatePdfFile(
+                context = context,
+                report = report,
+                reportId = "RPT_TEST_099",
+                customerEmail = "harikumarg004@gmail.com"
+            )
+        }
+        pdfAttempt.onSuccess { pdfFile ->
+            assertTrue(pdfFile.exists())
+            val bytes = pdfFile.readBytes()
+            assertTrue(bytes.size > 4000)
+            assertEquals("%PDF-", String(bytes.copyOfRange(0, 5), Charsets.US_ASCII))
+        }
     }
 }

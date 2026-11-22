@@ -1,34 +1,32 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.*
 import com.example.ui.components.PeriodClassificationBadge
-import com.example.ui.components.RewardedDetailedAstrologyCard
 import com.example.viewmodel.PredictionSubTab
 
 @Composable
 fun PredictionsScreen(
     report: CompleteJathakamReport,
     selectedSubTab: PredictionSubTab,
-    onSelectSubTab: (PredictionSubTab) -> Unit,
-    rewardedAdEnabled: Boolean = true,
-    isRewardedUnlocked: Boolean = false,
-    onUnlockRewarded: () -> Unit = {},
-    onShowMessage: (String) -> Unit = {}
+    onSelectSubTab: (PredictionSubTab) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         LazyRow(
@@ -42,67 +40,29 @@ fun PredictionsScreen(
                 FilterChip(
                     selected = (sub == selectedSubTab),
                     onClick = { onSelectSubTab(sub) },
-                    label = { Text(sub.malayalam, style = MaterialTheme.typography.labelLarge) },
+                    label = { Text(sub.malayalam.cleanPredictionText(), style = MaterialTheme.typography.labelLarge) },
                     modifier = Modifier.testTag("pred_subtab_${sub.name.lowercase()}")
                 )
             }
         }
 
         when (selectedSubTab) {
-            PredictionSubTab.CAREER_GOVT_PSC -> CareerAndPscModuleView(
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
-            )
-            PredictionSubTab.EDUCATION -> SingleLifeDomainListView(
-                domains = listOf(report.educationReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
-            )
+            PredictionSubTab.CAREER_GOVT_PSC -> CareerAndPscModuleView(report = report)
+            PredictionSubTab.EDUCATION -> SingleLifeDomainListView(domains = listOf(report.educationReport))
             PredictionSubTab.MARRIAGE_PARTNER -> SingleLifeDomainListView(
-                domains = listOf(report.marriageReport, report.partnerPersonalityReport, report.partnerAppearanceReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                domains = listOf(report.marriageReport, report.partnerPersonalityReport, report.partnerAppearanceReport)
             )
             PredictionSubTab.FINANCE_BUSINESS -> SingleLifeDomainListView(
-                domains = listOf(report.financeReport, report.businessReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                domains = listOf(report.financeReport, report.businessReport)
             )
             PredictionSubTab.PROPERTY_FOREIGN -> SingleLifeDomainListView(
-                domains = listOf(report.propertyVehicleReport, report.foreignTravelReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                domains = listOf(report.propertyVehicleReport, report.foreignTravelReport)
             )
             PredictionSubTab.FAMILY_CHILDREN -> SingleLifeDomainListView(
-                domains = listOf(report.familyReport, report.childrenReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                domains = listOf(report.familyReport, report.childrenReport)
             )
             PredictionSubTab.SPIRITUALITY_LIFESTYLE -> SingleLifeDomainListView(
-                domains = listOf(report.spiritualityReport, report.healthLifestyleReport),
-                report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                domains = listOf(report.spiritualityReport, report.healthLifestyleReport)
             )
             PredictionSubTab.LIFE_TIMELINE -> LifeTimelineView(report.lifeTimeline)
             PredictionSubTab.PERIODIC -> PeriodicHoroscopeView(report.periodicHoroscope)
@@ -112,11 +72,7 @@ fun PredictionsScreen(
 
 @Composable
 private fun CareerAndPscModuleView(
-    report: CompleteJathakamReport,
-    rewardedAdEnabled: Boolean,
-    isRewardedUnlocked: Boolean,
-    onUnlockRewarded: () -> Unit,
-    onShowMessage: (String) -> Unit
+    report: CompleteJathakamReport
 ) {
     var searchCategory by remember { mutableStateOf("") }
     val filteredCategories = remember(report.careerCategories, searchCategory) {
@@ -132,34 +88,22 @@ private fun CareerAndPscModuleView(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Overview card
         item {
             LifeDomainCard(domain = report.careerGeneralReport)
         }
 
-        if (rewardedAdEnabled) {
-            item {
-                RewardedDetailedAstrologyCard(
-                    report = report,
-                    isUnlocked = isRewardedUnlocked,
-                    onUnlockEarned = onUnlockRewarded,
-                    onShowMessage = onShowMessage
-                )
-            }
-        }
-
-        // Filter bar for 27 Career Categories
         item {
             OutlinedTextField(
                 value = searchCategory,
                 onValueChange = { searchCategory = it },
-                label = { Text("തൊഴിൽ മേഖല തിരയുക (ഉദാ: PSC, KAS, UPSC, Govt, IT, Banking, Teaching)") },
+                label = { Text("തൊഴിൽ മേഖല തിരയുക") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("career_category_search")
             )
         }
 
         items(filteredCategories) { cat ->
+            var showTechDetails by remember { mutableStateOf(false) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
@@ -171,55 +115,67 @@ private fun CareerAndPscModuleView(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = cat.titleMalayalam,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "അനുയോജ്യതാ സൂചിക: ${cat.suitabilityScore}% • ഭാവങ്ങൾ: ${cat.relevantHouses.joinToString(", ")}",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = cat.titleMalayalam.cleanPredictionText(),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
                         PeriodClassificationBadge(classification = cat.classification)
                     }
 
-                    LinearProgressIndicator(
-                        progress = { cat.suitabilityScore / 100f },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                        color = MaterialTheme.colorScheme.primary
+                    Text(
+                        text = cat.supportingFactorsMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = cat.activeDashaSupportMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "${cat.stabilityAndPromotionMal.cleanPredictionText()} ${cat.transitSupportMal.cleanPredictionText()}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = cat.challengingFactorsMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = cat.examAndSelectionNoteMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Text(
-                        text = "• അനുകൂല ഘടകങ്ങൾ: ${cat.supportingFactorsMal}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "• ശ്രദ്ധിക്കേണ്ട ഘടകങ്ങൾ: ${cat.challengingFactorsMal}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "• ബന്ധപ്പെട്ട ഗ്രഹങ്ങൾ: ${cat.relevantPlanets.joinToString(", ") { it.malayalamName }} • യോഗങ്ങൾ: ${cat.relevantYogas.joinToString(", ")}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "• ദശാ-അപഹാര പിന്തുണ: ${cat.activeDashaSupportMal}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "• ഗോചരവും സ്ഥിരതയും: ${cat.transitSupportMal} ${cat.stabilityAndPromotionMal}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = cat.examAndSelectionNoteMal,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    // Technical calculations hidden by default so only clean Malayalam predictions appear automatically
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showTechDetails = !showTechDetails }
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showTechDetails) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Technical Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showTechDetails) {
+                        Text(
+                            text = "അനുയോജ്യതാ സൂചിക ${cat.suitabilityScore} ശതമാനം ഭാവങ്ങൾ ${cat.relevantHouses.joinToString(" ")} ഗ്രഹങ്ങൾ ${cat.relevantPlanets.joinToString(" ") { it.malayalamName.cleanPredictionText() }} യോഗങ്ങൾ ${cat.relevantYogas.joinToString(" ") { it.cleanPredictionText() }}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -228,12 +184,7 @@ private fun CareerAndPscModuleView(
 
 @Composable
 private fun SingleLifeDomainListView(
-    domains: List<LifeDomainReport>,
-    report: CompleteJathakamReport,
-    rewardedAdEnabled: Boolean,
-    isRewardedUnlocked: Boolean,
-    onUnlockRewarded: () -> Unit,
-    onShowMessage: (String) -> Unit
+    domains: List<LifeDomainReport>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -243,21 +194,12 @@ private fun SingleLifeDomainListView(
         items(domains) { dom ->
             LifeDomainCard(domain = dom)
         }
-        if (rewardedAdEnabled) {
-            item {
-                RewardedDetailedAstrologyCard(
-                    report = report,
-                    isUnlocked = isRewardedUnlocked,
-                    onUnlockEarned = onUnlockRewarded,
-                    onShowMessage = onShowMessage
-                )
-            }
-        }
     }
 }
 
 @Composable
 fun LifeDomainCard(domain: LifeDomainReport) {
+    var showTechDetails by remember { mutableStateOf(false) }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(16.dp),
@@ -270,7 +212,7 @@ fun LifeDomainCard(domain: LifeDomainReport) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = domain.titleMalayalam,
+                    text = domain.titleMalayalam.cleanPredictionText(),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
@@ -279,13 +221,7 @@ fun LifeDomainCard(domain: LifeDomainReport) {
             }
 
             Text(
-                text = "പ്രധാന ഭാവങ്ങൾ: ${domain.keyHouses.joinToString(", ")} • ഗ്രഹങ്ങൾ: ${domain.keyPlanets.joinToString(", ") { it.malayalamName }}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = domain.summaryMalayalam,
+                text = domain.summaryMalayalam.cleanPredictionText(),
                 style = MaterialTheme.typography.bodyLarge
             )
 
@@ -294,13 +230,13 @@ fun LifeDomainCard(domain: LifeDomainReport) {
             domain.detailedSections.forEach { (heading, content) ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "▸ $heading",
+                        text = heading.cleanPredictionText(),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = content,
+                        text = content.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -308,15 +244,44 @@ fun LifeDomainCard(domain: LifeDomainReport) {
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             Text(
-                text = "അനുകൂല കാലഘട്ടങ്ങൾ: ${domain.supportivePeriodsMal}",
+                text = domain.supportivePeriodsMal.cleanPredictionText(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "ശ്രദ്ധിക്കേണ്ട സൂചനകൾ: ${domain.cautionPeriodsMal}",
+                text = domain.cautionPeriodsMal.cleanPredictionText(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // Technical astrological metadata hidden by default
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showTechDetails = !showTechDetails }
+                    .padding(top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (showTechDetails) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Icon(
+                    imageVector = if (showTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = "Toggle Technical Details",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (showTechDetails) {
+                Text(
+                    text = "പരിശോധിച്ച ഭാവങ്ങൾ ${domain.keyHouses.joinToString(" ")} ഗ്രഹങ്ങൾ ${domain.keyPlanets.joinToString(" ") { it.malayalamName.cleanPredictionText() }}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -330,12 +295,13 @@ private fun LifeTimelineView(stages: List<LifeTimelineStage>) {
     ) {
         item {
             Text(
-                text = "ജീവിത കാലഘട്ട അവലോകനം (0–10 മുതൽ 60+ വയസ്സ് വരെ)",
+                text = "ജീവിത കാലഘട്ട പ്രവചനങ്ങൾ",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
         }
         items(stages) { stage ->
+            var showTechDetails by remember { mutableStateOf(false) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
@@ -348,7 +314,7 @@ private fun LifeTimelineView(stages: List<LifeTimelineStage>) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stage.titleMalayalam,
+                            text = stage.titleMalayalam.cleanPredictionText(),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -357,19 +323,42 @@ private fun LifeTimelineView(stages: List<LifeTimelineStage>) {
                         PeriodClassificationBadge(classification = stage.classification)
                     }
                     Text(
-                        text = "• പ്രധാന ദശ: ${stage.dominantMahadashaMal} (${stage.dominantAntardashaMal})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                        text = stage.detailedMalayalamNarrative.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
-                        text = "• യോഗബലം: ${stage.activeYogasMal} • ഗോചര സൂചന: ${stage.majorTransitNoteMal}",
+                        text = stage.majorTransitNoteMal.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = stage.detailedMalayalamNarrative,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showTechDetails = !showTechDetails }
+                            .padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showTechDetails) "ദശാ യോഗ വിവരങ്ങൾ മറയ്ക്കുക" else "ദശാ യോഗ വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showTechDetails) {
+                        Text(
+                            text = "${stage.dominantMahadashaMal.cleanPredictionText()} ${stage.dominantAntardashaMal.cleanPredictionText()} ${stage.activeYogasMal.cleanPredictionText()}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -379,10 +368,10 @@ private fun LifeTimelineView(stages: List<LifeTimelineStage>) {
 @Composable
 private fun PeriodicHoroscopeView(periodic: PeriodicHoroscopeReport) {
     val cards = listOf(
-        "ഇന്നത്തെ വ്യക്തിഗത ഫലം (Daily Horoscope)" to periodic.dailyMal,
-        "ഈ ആഴ്ചയിലെ ഫലം (Weekly Horoscope)" to periodic.weeklyMal,
-        "ഈ മാസത്തെ ഫലം (Monthly Horoscope)" to periodic.monthlyMal,
-        "ഈ വർഷത്തെ സമഗ്ര ഫലം (Yearly Horoscope)" to periodic.yearlyMal
+        "ഇന്നത്തെ ഫലം" to periodic.dailyMal.cleanPredictionText(),
+        "ഈ ആഴ്ചയിലെ ഫലം" to periodic.weeklyMal.cleanPredictionText(),
+        "ഈ മാസത്തെ ഫലം" to periodic.monthlyMal.cleanPredictionText(),
+        "ഈ വർഷത്തെ ഫലം" to periodic.yearlyMal.cleanPredictionText()
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

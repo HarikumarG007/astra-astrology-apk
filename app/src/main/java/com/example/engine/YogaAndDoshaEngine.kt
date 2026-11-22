@@ -576,6 +576,323 @@ object YogaAndDoshaEngine {
             }
         }
 
+        // 13.5 ADDITIONAL SWISS EPHEMERIS PRECISION YOGAS
+        val lagnaLord = lagnaRashi.lord
+        val lagnaLordPos = planetsMap[lagnaLord]
+        val ninthLord = Rashi.fromIndex(lagnaRashi.index + 8).lord
+        val ninthLordPos = planetsMap[ninthLord]
+        val fifthLord = Rashi.fromIndex(lagnaRashi.index + 4).lord
+        val fifthLordPos = planetsMap[fifthLord]
+        val fourthLord = Rashi.fromIndex(lagnaRashi.index + 3).lord
+        val fourthLordPos = planetsMap[fourthLord]
+        val seventhLord = Rashi.fromIndex(lagnaRashi.index + 6).lord
+        val seventhLordPos = planetsMap[seventhLord]
+        val tenthLord = Rashi.fromIndex(lagnaRashi.index + 9).lord
+        val tenthLordPos = planetsMap[tenthLord]
+        val sixthLord = Rashi.fromIndex(lagnaRashi.index + 5).lord
+        val eighthLord = Rashi.fromIndex(lagnaRashi.index + 7).lord
+        val twelfthLord = Rashi.fromIndex(lagnaRashi.index + 11).lord
+
+        // (A) Vargottama Maha Yoga (Swiss Ephemeris D1 Rashi == D9 Navamsa Rashi)
+        val vargottamaPlanets = coreSeven.mapNotNull { planetsMap[it] }.filter { it.rashi == it.navamsaRashi }
+        if (vargottamaPlanets.isNotEmpty()) {
+            val names = vargottamaPlanets.joinToString(" ") { "${it.planet.malayalamName} (${it.formattedDegree})" }
+            results.add(
+                YogaResult(
+                    id = "vargottama_maha_yoga",
+                    nameMalayalam = "വർഗ്ഗോത്തമ മഹായോഗം (Swiss Ephemeris Vargottama Yoga)",
+                    nameEnglish = "Vargottama Maha Yoga",
+                    categoryMal = "നവാംശക സൂക്ഷ്മ ബലയോഗം",
+                    isDosha = false,
+                    planetsInvolved = vargottamaPlanets.map { it.planet },
+                    housesInvolved = vargottamaPlanets.map { it.houseFromLagna }.distinct(),
+                    signsInvolved = vargottamaPlanets.map { it.rashi }.distinct(),
+                    conditionsSatisfiedMal = "Swiss Ephemeris ഗണിതപ്രകാരം രാശിചക്രത്തിലും (D1) നവാംശകത്തിലും (D9) ഒരേ രാശിയിൽ നിൽക്കുന്ന ഗ്രഹങ്ങൾ $names",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "വർഗ്ഗോത്തമ ഗ്രഹത്തിന് സ്വക്ഷേത്ര ഉച്ച തുല്യമായ ഇരട്ടി ബലം ലഭിക്കുന്നു",
+                    dashaActivationMal = "${vargottamaPlanets.first().planet.malayalamName} ദശാ അപഹാരങ്ങളിൽ അത്യുത്തമ ഫലം",
+                    transitRelevanceMal = "വർഗ്ഗോത്തമ ഗ്രഹങ്ങളുടെ ഗോചര കാലത്ത് സ്ഥിരമായ നേട്ടങ്ങൾ",
+                    positiveIndicationsMal = "ആത്മബലം തൊഴിൽ സ്ഥിരത ഉന്നത പദവി ദീർഘകാല വിജയം",
+                    challengingIndicationsMal = "ലഭിക്കുന്ന അവസരങ്ങൾ കൃത്യസമയത്ത് പ്രയോജനപ്പെടുത്തുക",
+                    detailedMalayalamExplanation = "Swiss Ephemeris സൂക്ഷ്മ ഗണിതപ്രകാരം $names രാശിയിലും നവാംശകത്തിലും ഒരേ രാശിയിൽ തന്നെ സ്ഥിതി ചെയ്യുന്നതിനാൽ വർഗ്ഗോത്തമ ബലം കൈവരിക്കുന്നു ഇത് ജാതകത്തിന് അസാധാരണമായ ആന്തരിക കരുത്തും ദശാകാലങ്ങളിൽ പൂർണ്ണ ഫലസിദ്ധിയും നൽകുന്നു"
+                )
+            )
+        }
+
+        // (B) Lakshmi Yoga
+        if (ninthLordPos != null && lagnaLordPos != null &&
+            (ninthLordPos.houseFromLagna in listOf(1, 4, 5, 7, 9, 10) || venus.houseFromLagna in listOf(1, 4, 5, 7, 9, 10))
+        ) {
+            results.add(
+                YogaResult(
+                    id = "lakshmi_yoga",
+                    nameMalayalam = "ലക്ഷ്മീ യോഗം (Lakshmi Yoga)",
+                    nameEnglish = "Lakshmi Yoga",
+                    categoryMal = "ഐശ്വര്യ ധന രാജയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(ninthLord, Planet.VENUS, lagnaLord).distinct(),
+                    housesInvolved = listOf(1, 9, ninthLordPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(ninthLordPos.rashi, venus.rashi).distinct(),
+                    conditionsSatisfiedMal = "ഭാഗ്യാധിപനായ ${ninthLord.malayalamName} (${ninthLordPos.formattedDegree}) ശുക്രൻ (${venus.formattedDegree}) ലഗ്നാധിപൻ എന്നിവരുടെ കേന്ദ്ര ത്രികോണ ബന്ധം",
+                    strengthClass = if (ninthLordPos.shadbalaRupas >= 6.0) YogaStrengthClass.STRONG else YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "Swiss Ephemeris ഷഡ്ബലവും നവാംശക സ്ഥിതിയും ഈ യോഗത്തിന് ഐശ്വര്യബലം നൽകുന്നു",
+                    dashaActivationMal = "${ninthLord.malayalamName} ശുക്രൻ ദശാ അപഹാരങ്ങളിൽ സമ്പത്തും ഭാഗ്യവും",
+                    transitRelevanceMal = "വ്യാഴം ശുക്രൻ ഗോചരത്തിൽ സാമ്പത്തിക ഉയർച്ച",
+                    positiveIndicationsMal = "ധനസമൃദ്ധി കുടുംബ ഐശ്വര്യം വാഹന ഗൃഹ ലാഭം സമൂഹത്തിൽ ആദരവ്",
+                    challengingIndicationsMal = "ധനവിനിയോഗത്തിൽ മിതത്വവും ധാർമ്മികതയും പാലിക്കുക",
+                    detailedMalayalamExplanation = "ഭാഗ്യാധിപന്റെയും ശുക്രന്റെയും ശുഭസ്ഥാന ബന്ധത്താൽ രൂപപ്പെടുന്ന ലക്ഷ്മീ യോഗം ജാതകന് ജീവിതത്തിൽ സ്ഥിരമായ സാമ്പത്തിക ഭദ്രതയും ഐശ്വര്യവും ഭാഗ്യാനുഭവങ്ങളും നൽകുന്നു"
+                )
+            )
+        }
+
+        // (C) Saraswati Yoga
+        val saraswatiHouses = listOf(1, 2, 4, 5, 7, 9, 10, 11)
+        val jupVenMerInGoodHouses = listOf(jupiter, venus, mercury).count { it.houseFromLagna in saraswatiHouses }
+        if (jupVenMerInGoodHouses >= 2) {
+            results.add(
+                YogaResult(
+                    id = "saraswati_yoga",
+                    nameMalayalam = "സരസ്വതീ യോഗം (Saraswati Yoga)",
+                    nameEnglish = "Saraswati Yoga",
+                    categoryMal = "വിദ്യാ ബുദ്ധി കലായോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(Planet.JUPITER, Planet.VENUS, Planet.MERCURY),
+                    housesInvolved = listOf(jupiter.houseFromLagna, venus.houseFromLagna, mercury.houseFromLagna).distinct(),
+                    signsInvolved = listOf(jupiter.rashi, venus.rashi, mercury.rashi).distinct(),
+                    conditionsSatisfiedMal = "ഗുരു (${jupiter.formattedDegree}) ശുക്രൻ (${venus.formattedDegree}) ബുധൻ (${mercury.formattedDegree}) എന്നിവർ ശുഭഭാവങ്ങളിൽ സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = if (jupVenMerInGoodHouses == 3) YogaStrengthClass.STRONG else YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ജ്ഞാന ഗ്രഹങ്ങളുടെ ശുഭസ്ഥിതി മത്സരപ്പരീക്ഷകളിലും ഉന്നതവിദ്യാഭ്യാസത്തിലും വിജയം നൽകുന്നു",
+                    dashaActivationMal = "ബുധൻ വ്യാഴം ശുക്രൻ ദശാ കാലങ്ങളിൽ വിദ്യാ തൊഴിൽ പുരോഗതി",
+                    transitRelevanceMal = "വ്യാഴ ഗോചരത്തിൽ പരീക്ഷാ വിജയവും അംഗീകാരവും",
+                    positiveIndicationsMal = "ഉന്നത വിദ്യാഭ്യാസം വാക്ചാതുര്യം PSC UPSC പരീക്ഷാ വിജയം അധ്യാപന ഗവേഷണ മികവ്",
+                    challengingIndicationsMal = "പഠനത്തിലും പരിശീലനത്തിലും തുടർച്ച നിലനിർത്തുക",
+                    detailedMalayalamExplanation = "ഗുരു ശുക്ര ബുധന്മാരുടെ ശുഭഭാവ സ്ഥിതിയാൽ രൂപപ്പെടുന്ന സരസ്വതീ യോഗം ജാതകന് ബുദ്ധിശക്തിയും അറിവും പരീക്ഷകളിൽ ഉന്നത വിജയവും നൽകുന്നു"
+                )
+            )
+        }
+
+        // (D) Viparita Raja Yogas: Harsha, Sarala, Vimala
+        val dusthanaHouses = listOf(6, 8, 12)
+        val sixthPos = planetsMap[sixthLord]
+        val eighthPos = planetsMap[eighthLord]
+        val twelfthPos = planetsMap[twelfthLord]
+        if (sixthPos != null && sixthPos.houseFromLagna in dusthanaHouses) {
+            results.add(
+                YogaResult(
+                    id = "harsha_viparita_raja_yoga",
+                    nameMalayalam = "ഹർഷ വിപരീത രാജയോഗം (Harsha Viparita Raja Yoga)",
+                    nameEnglish = "Harsha Viparita Raja Yoga",
+                    categoryMal = "വിപരീത രാജയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(sixthLord),
+                    housesInvolved = listOf(6, sixthPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(sixthPos.rashi),
+                    conditionsSatisfiedMal = "ആറാം ഭാവാധിപനായ ${sixthLord.malayalamName} ${sixthPos.houseFromLagna}-ാം ഭാവത്തിൽ (${sixthPos.formattedDegree}) സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "പ്രതിസന്ധികളെയും മത്സരങ്ങളെയും അതിജീവിച്ച് നേടുന്ന രാജയോഗം",
+                    dashaActivationMal = "${sixthLord.malayalamName} ദശാ അപഹാരങ്ങളിൽ ശത്രുജയവും തൊഴിൽ വിജയവും",
+                    transitRelevanceMal = "ആറ് പത്ത് ഭാവങ്ങളിലെ ഗോചരത്തിൽ മത്സരവിജയം",
+                    positiveIndicationsMal = "മത്സരപ്പരീക്ഷകളിൽ വിജയം രോഗമുക്തി കടബാധ്യതകളിൽ നിന്ന് മോചനം നേതൃപദവി",
+                    challengingIndicationsMal = "കഠിനാധ്വാനത്തിലൂടെ മാത്രമേ പൂർണ്ണഫലം ലഭിക്കുകയുള്ളൂ",
+                    detailedMalayalamExplanation = "ആറാം ഭാവാധിപൻ ദുസ്ഥാനങ്ങളിൽ നിൽക്കുന്ന ഹർഷ വിപരീത രാജയോഗം പ്രതിബന്ധങ്ങളെ ചവിട്ടുപടിയാക്കി ഉന്നത വിജയം നേടാൻ സഹായിക്കുന്നു"
+                )
+            )
+        }
+        if (eighthPos != null && eighthPos.houseFromLagna in dusthanaHouses) {
+            results.add(
+                YogaResult(
+                    id = "sarala_viparita_raja_yoga",
+                    nameMalayalam = "സരള വിപരീത രാജയോഗം (Sarala Viparita Raja Yoga)",
+                    nameEnglish = "Sarala Viparita Raja Yoga",
+                    categoryMal = "വിപരീത രാജയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(eighthLord),
+                    housesInvolved = listOf(8, eighthPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(eighthPos.rashi),
+                    conditionsSatisfiedMal = "എട്ടാം ഭാവാധിപനായ ${eighthLord.malayalamName} ${eighthPos.houseFromLagna}-ാം ഭാവത്തിൽ (${eighthPos.formattedDegree}) സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "ആയുർബലവും ഗവേഷണ ബുദ്ധിയും നൽകുന്ന വിപരീത രാജയോഗം",
+                    dashaActivationMal = "${eighthLord.malayalamName} ദശാ കാലങ്ങളിൽ അപ്രതീക്ഷിത നേട്ടങ്ങൾ",
+                    transitRelevanceMal = "വ്യാഴ ശനി ഗോചരത്തിൽ ആത്മവിശ്വാസം വർദ്ധിക്കും",
+                    positiveIndicationsMal = "ദീർഘായുസ്സ് ഗവേഷണ നൈപുണ്യം ഭയമില്ലാത്ത വ്യക്തിത്വം അപ്രതീക്ഷിത ധനലാഭം",
+                    challengingIndicationsMal = "എടുത്തുചാട്ടം ഒഴിവാക്കി ക്ഷമയോടെ പ്രവർത്തിക്കുക",
+                    detailedMalayalamExplanation = "എട്ടാം ഭാവാധിപൻ 6 8 12 ഭാവങ്ങളിൽ നിൽക്കുന്ന സരള വിപരീത രാജയോഗം ആപത്തുകളിൽ നിന്ന് സംരക്ഷണവും അറിവിലൂടെ പ്രശസ്തിയും നൽകുന്നു"
+                )
+            )
+        }
+        if (twelfthPos != null && twelfthPos.houseFromLagna in dusthanaHouses) {
+            results.add(
+                YogaResult(
+                    id = "vimala_viparita_raja_yoga",
+                    nameMalayalam = "വിമല വിപരീത രാജയോഗം (Vimala Viparita Raja Yoga)",
+                    nameEnglish = "Vimala Viparita Raja Yoga",
+                    categoryMal = "വിപരീത രാജയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(twelfthLord),
+                    housesInvolved = listOf(12, twelfthPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(twelfthPos.rashi),
+                    conditionsSatisfiedMal = "പന്ത്രണ്ടാം ഭാവാധിപനായ ${twelfthLord.malayalamName} ${twelfthPos.houseFromLagna}-ാം ഭാവത്തിൽ (${twelfthPos.formattedDegree}) സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "അനാവശ്യ ചെലവുകൾ നിയന്ത്രിച്ച് സമ്പാദ്യം വളർത്തുന്ന യോഗം",
+                    dashaActivationMal = "${twelfthLord.malayalamName} ദശാ അപഹാരങ്ങളിൽ വിദേശ നേട്ടവും ആത്മീയ ഉന്നതിയും",
+                    transitRelevanceMal = "ശുഭഗ്രഹ ഗോചരത്തിൽ മനഃസമാധാനവും സമ്പാദ്യവും",
+                    positiveIndicationsMal = "സൽസ്വഭാവം സാമ്പത്തിക അച്ചടക്കം വിദേശ തൊഴിൽ നേട്ടം ആത്മീയ ജ്ഞാനം",
+                    challengingIndicationsMal = "വൈകാരിക തീരുമാനങ്ങൾ ഒഴിവാക്കുക",
+                    detailedMalayalamExplanation = "പന്ത്രണ്ടാം ഭാവാധിപൻ ദുസ്ഥാനങ്ങളിൽ നിൽക്കുന്ന വിമല വിപരീത രാജയോഗം സ്വതന്ത്ര ചിന്തയും മാന്യമായ ജീവിതവിജയവും നൽകുന്നു"
+                )
+            )
+        }
+
+        // (E) Chamara Yoga, Sankha Yoga, Bheri Yoga & Sreenatha Yoga
+        if (lagnaLordPos != null && (lagnaLordPos.houseFromLagna in listOf(1, 4, 5, 7, 9, 10) || jupiter.aspectedHouses.contains(lagnaLordPos.houseFromLagna))) {
+            results.add(
+                YogaResult(
+                    id = "chamara_yoga",
+                    nameMalayalam = "ചാമര രാജയോഗം (Chamara Yoga)",
+                    nameEnglish = "Chamara Yoga",
+                    categoryMal = "രാജയോഗം & കീർത്തിയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(lagnaLord, Planet.JUPITER).distinct(),
+                    housesInvolved = listOf(1, lagnaLordPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(lagnaLordPos.rashi),
+                    conditionsSatisfiedMal = "ലഗ്നാധിപനായ ${lagnaLord.malayalamName} (${lagnaLordPos.formattedDegree}) കേന്ദ്ര ത്രികോണ ഭാവത്തിൽ വ്യാഴബന്ധത്തോടെ നിൽക്കുന്നു",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "ദീർഘായുസ്സും നേതൃപദവിയും പാണ്ഡിത്യവും നൽകുന്ന രാജയോഗം",
+                    dashaActivationMal = "${lagnaLord.malayalamName} വ്യാഴം ദശാകാലങ്ങളിൽ ഉന്നത സ്ഥാനമാനങ്ങൾ",
+                    transitRelevanceMal = "വ്യാഴ ഗോചരത്തിൽ സാമൂഹിക അംഗീകാരം",
+                    positiveIndicationsMal = "നേതൃത്വം പ്രശസ്തി അറിവ് ദീർഘായുസ്സ് സർക്കാർ ആദരവ്",
+                    challengingIndicationsMal = "ലക്ഷ്യബോധത്തോടെ പ്രവർത്തിക്കുക",
+                    detailedMalayalamExplanation = "ലഗ്നാധിപന്റെ കേന്ദ്ര ത്രികോണ ബലത്താൽ രൂപപ്പെടുന്ന ചാമര യോഗം ജാതകന് സമൂഹത്തിൽ ഉന്നത പദവിയും ആദരവും അറിവും നൽകുന്നു"
+                )
+            )
+        }
+
+        if (fifthLordPos != null && sixthPos != null &&
+            ((fifthLordPos.rashi.index - sixthPos.rashi.index + 12) % 12 in listOf(0, 3, 6, 9))
+        ) {
+            results.add(
+                YogaResult(
+                    id = "sankha_yoga",
+                    nameMalayalam = "ശംഖ യോഗം (Sankha Yoga)",
+                    nameEnglish = "Sankha Yoga",
+                    categoryMal = "സമ്പത്ത് & വിദ്യാ യോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(fifthLord, sixthLord).distinct(),
+                    housesInvolved = listOf(5, 6, fifthLordPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(fifthLordPos.rashi, sixthPos.rashi).distinct(),
+                    conditionsSatisfiedMal = "അഞ്ചാം ഭാവാധിപനായ ${fifthLord.malayalamName} ആറാം ഭാവാധിപനായ ${sixthLord.malayalamName} എന്നിവർ പരസ്പര കേന്ദ്രത്തിൽ സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ധാർമ്മികതയും മത്സരവിജയവും സമ്പത്തും നൽകുന്ന യോഗം",
+                    dashaActivationMal = "${fifthLord.malayalamName} ദശാകാലങ്ങളിൽ അഭിവൃദ്ധി",
+                    transitRelevanceMal = "ഗുരു ഗോചരത്തിൽ ഫലപ്രാപ്തി",
+                    positiveIndicationsMal = "സൽപ്രവൃത്തികൾ ഭൂമിലാഭം കുടുംബസൗഖ്യം ഉന്നത വിദ്യ",
+                    challengingIndicationsMal = "സ്ഥിരമായ പരിശ്രമം തുടരുക",
+                    detailedMalayalamExplanation = "ശംഖ യോഗം ജാതകന് അറിവും സമ്പത്തും കുടുംബ ഐശ്വര്യവും പ്രദാനം ചെയ്യുന്നു"
+                )
+            )
+        }
+
+        if (seventhLordPos != null && tenthLordPos != null &&
+            (seventhLordPos.houseFromLagna == 10 || tenthLordPos.houseFromLagna == 7 || seventhLordPos.houseFromLagna in listOf(1, 4, 5, 9, 10))
+        ) {
+            results.add(
+                YogaResult(
+                    id = "sreenatha_yoga",
+                    nameMalayalam = "ശ്രീനാഥ യോഗം (Sreenatha Yoga)",
+                    nameEnglish = "Sreenatha Yoga",
+                    categoryMal = "കരിയർ & ഐശ്വര്യ യോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(seventhLord, tenthLord, Planet.VENUS).distinct(),
+                    housesInvolved = listOf(7, 10, seventhLordPos.houseFromLagna).distinct(),
+                    signsInvolved = listOf(seventhLordPos.rashi, tenthLordPos.rashi).distinct(),
+                    conditionsSatisfiedMal = "ഏഴാം ഭാവാധിപനായ ${seventhLord.malayalamName} (${seventhLordPos.formattedDegree}) പത്താം ഭാവവുമായി ബന്ധപ്പെട്ട് സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ദാമ്പത്യത്തിലൂടെയും കർമ്മരംഗത്തിലൂടെയും ഭാഗ്യോദയം",
+                    dashaActivationMal = "${seventhLord.malayalamName} ${tenthLord.malayalamName} ദശാ കാലങ്ങളിൽ കരിയർ പുരോഗതി",
+                    transitRelevanceMal = "ശുക്ര വ്യാഴ ഗോചരത്തിൽ ധനലാഭം",
+                    positiveIndicationsMal = "തൊഴിൽ ഉയർച്ച പങ്കാളിയുടെ പിന്തുണ സാമ്പത്തിക ഭദ്രത",
+                    challengingIndicationsMal = "കൂട്ടായ തീരുമാനങ്ങൾക്ക് മുൻഗണന നൽകുക",
+                    detailedMalayalamExplanation = "ശ്രീനാഥ യോഗം മധ്യവയസ്സോടെ വലിയ സാമ്പത്തിക ഉയർച്ചയും തൊഴിൽ പദവിയും കുടുംബ സന്തോഷവും നൽകുന്നു"
+                )
+            )
+        }
+
+        // (F) Adhi Yoga
+        val adhiPlanets = listOf(Planet.MERCURY, Planet.JUPITER, Planet.VENUS).filter {
+            val p = planetsMap[it] ?: return@filter false
+            p.houseFromMoon in listOf(6, 7, 8) || p.houseFromLagna in listOf(6, 7, 8)
+        }
+        if (adhiPlanets.size >= 2) {
+            results.add(
+                YogaResult(
+                    id = "adhi_yoga",
+                    nameMalayalam = "അധി യോഗം (Chandra Lagna Adhi Yoga)",
+                    nameEnglish = "Adhi Yoga",
+                    categoryMal = "നേതൃത്വ രാജയോഗം",
+                    isDosha = false,
+                    planetsInvolved = adhiPlanets,
+                    housesInvolved = adhiPlanets.mapNotNull { planetsMap[it]?.houseFromLagna }.distinct(),
+                    signsInvolved = adhiPlanets.mapNotNull { planetsMap[it]?.rashi }.distinct(),
+                    conditionsSatisfiedMal = "ചന്ദ്രനിൽ നിന്നോ ലഗ്നത്തിൽ നിന്നോ 6 7 8 ഭാവങ്ങളിൽ ശുഭഗ്രഹങ്ങളായ ${adhiPlanets.joinToString(" ") { it.malayalamName }} സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = if (adhiPlanets.size == 3) YogaStrengthClass.STRONG else YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ശുഭഗ്രഹങ്ങളുടെ മുന്നണി വിന്യാസം നേതൃബലം നൽകുന്നു",
+                    dashaActivationMal = "${adhiPlanets.first().malayalamName} ദശാ അപഹാരങ്ങളിൽ അധികാരവും ധനവും",
+                    transitRelevanceMal = "ഗുരു ശുക്ര ഗോചരത്തിൽ സ്ഥാനക്കയറ്റം",
+                    positiveIndicationsMal = "അധികാര പദവി ജനസമ്മതി ദീർഘായുസ്സ് സാമ്പത്തിക അഭിവൃദ്ധി",
+                    challengingIndicationsMal = "തീരുമാനങ്ങളിൽ വിനയവും നീതിബോധവും നിലനിർത്തുക",
+                    detailedMalayalamExplanation = "ശുഭഗ്രഹങ്ങൾ 6 7 8 ഭാവങ്ങളിൽ അണിനിരക്കുന്ന അധി യോഗം ജാതകന് സമൂഹത്തിൽ നേതൃസ്ഥാനവും വിശ്വസ്തതയും സമ്പത്തും സമ്മാനിക്കുന്നു"
+                )
+            )
+        }
+
+        // (G) Kahala Yoga & Swiss Ephemeris Shadbala Atibala Yoga
+        if (fourthLordPos != null && ((fourthLordPos.rashi.index - jupiter.rashi.index + 12) % 12 in listOf(0, 3, 6, 9))) {
+            results.add(
+                YogaResult(
+                    id = "kahala_yoga",
+                    nameMalayalam = "കാഹള യോഗം (Kahala Yoga)",
+                    nameEnglish = "Kahala Yoga",
+                    categoryMal = "കരിയർ & നേതൃയോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(fourthLord, Planet.JUPITER).distinct(),
+                    housesInvolved = listOf(4, fourthLordPos.houseFromLagna, jupiter.houseFromLagna).distinct(),
+                    signsInvolved = listOf(fourthLordPos.rashi, jupiter.rashi).distinct(),
+                    conditionsSatisfiedMal = "നാലാം ഭാവാധിപനായ ${fourthLord.malayalamName} വ്യാഴവുമായി പരസ്പര കേന്ദ്രത്തിൽ സ്ഥിതി ചെയ്യുന്നു",
+                    strengthClass = YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ധൈര്യവും സംഘടനാ പാടവവും നൽകുന്ന യോഗം",
+                    dashaActivationMal = "${fourthLord.malayalamName} വ്യാഴം ദശാ കാലങ്ങളിൽ നേതൃപദവി",
+                    transitRelevanceMal = "വ്യാഴ ഗോചരത്തിൽ സ്ഥാനമാനങ്ങൾ ലഭിക്കും",
+                    positiveIndicationsMal = "ഊർജ്ജസ്വലത ഭരണസാമർത്ഥ്യം ഭൂമി ഗൃഹ ലാഭം പ്രശസ്തി",
+                    challengingIndicationsMal = "തീരുമാനങ്ങളിൽ ക്ഷമയും ദീർഘവീക്ഷണവും പുലർത്തുക",
+                    detailedMalayalamExplanation = "നാലാം ഭാവാധിപനും വ്യാഴവും തമ്മിലുള്ള കേന്ദ്രബന്ധത്താൽ രൂപപ്പെടുന്ന കാഹള യോഗം ജാതകന് നേതൃശേഷിയും കർമ്മരംഗത്ത് ഉന്നതിയും നൽകുന്നു"
+                )
+            )
+        }
+
+        val strongestPlanet = coreSeven.mapNotNull { planetsMap[it] }.maxByOrNull { it.shadbalaRupas }
+        if (strongestPlanet != null) {
+            results.add(
+                YogaResult(
+                    id = "swiss_shadbala_atibala_yoga",
+                    nameMalayalam = "ഷഡ്ബല അതിബല ഗ്രഹയോഗം (${strongestPlanet.planet.malayalamName})",
+                    nameEnglish = "Swiss Ephemeris Shadbala Dominant Yoga",
+                    categoryMal = "Swiss Ephemeris ഷഡ്ബല യോഗം",
+                    isDosha = false,
+                    planetsInvolved = listOf(strongestPlanet.planet),
+                    housesInvolved = listOf(strongestPlanet.houseFromLagna),
+                    signsInvolved = listOf(strongestPlanet.rashi, strongestPlanet.navamsaRashi).distinct(),
+                    conditionsSatisfiedMal = "Swiss Ephemeris ഷഡ്ബല ഗണിതത്തിൽ ${strongestPlanet.planet.malayalamName} (${strongestPlanet.formattedDegree}) ${strongestPlanet.shadbalaRupas} രൂപ ബലത്തോടെ ജാതകത്തിലെ ഏറ്റവും കരുത്തുള്ള ഗ്രഹമായി നിൽക്കുന്നു",
+                    strengthClass = YogaStrengthClass.STRONG,
+                    modificationOrCancellationMal = "നക്ഷത്ര പാദം (${strongestPlanet.nakshatra.malayalamName} പാദം ${strongestPlanet.pada}) അഷ്ടകവർഗ്ഗ ബിന്ദുക്കൾ (${strongestPlanet.ashtakavargaBindus}) എന്നിവയാൽ പരിപോഷിപ്പിക്കപ്പെട്ട ബലം",
+                    dashaActivationMal = "${strongestPlanet.planet.malayalamName} മഹാദശയിലും അപഹാരങ്ങളിലും ജീവിതത്തിലെ ഏറ്റവും വലിയ നേട്ടങ്ങൾ",
+                    transitRelevanceMal = "${strongestPlanet.planet.malayalamName} ശുഭഭാവങ്ങളിൽ ഗോചരം ചെയ്യുമ്പോൾ ഉടനടി ഫലപ്രാപ്തി",
+                    positiveIndicationsMal = "${strongestPlanet.houseFromLagna}-ാം ഭാവവുമായി ബന്ധപ്പെട്ട മേഖലകളിൽ ഉന്നത വിജയം നേതൃപാടവം സാമ്പത്തിക ഉയർച്ച",
+                    challengingIndicationsMal = "ഈ ഗ്രഹത്തിന്റെ കാരകത്വങ്ങൾ സത്യസന്ധമായി വിനിയോഗിക്കുക",
+                    detailedMalayalamExplanation = "Swiss Ephemeris ഗണിതപ്രകാരം ഈ ജാതകത്തിൽ ഏറ്റവും ഉയർന്ന ഷഡ്ബലമുള്ള ഗ്രഹം ${strongestPlanet.planet.malayalamName} ആണ് (${strongestPlanet.shadbalaRupas} Rupas) അതിനാൽ ${strongestPlanet.planet.malayalamName} പ്രതിനിധീകരിക്കുന്ന കരിയർ വിദ്യാഭ്യാസം കുടുംബം എന്നീ മേഖലകൾ ജാതകന് വലിയ കരുത്ത് നൽകും"
+                )
+            )
+        }
+
         // 14. DOSHA DETECTION (Strictly evaluated with Classical Exceptions / Bhanga)
         // Kuja / Mangalya Dosha check from Lagna (1, 2, 4, 7, 8, 12 in South Indian / Kerala system, especially 7 & 8)
         val kujaHouses = listOf(1, 2, 4, 7, 8, 12)

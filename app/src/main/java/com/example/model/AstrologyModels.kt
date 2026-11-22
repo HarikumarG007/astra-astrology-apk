@@ -189,7 +189,52 @@ data class BirthData(
     val longitude: Double = 76.9366,
     val timezoneId: String = "Asia/Kolkata",
     val timezoneOffsetHours: Double = 5.5
-)
+) {
+    val isPm: Boolean
+        get() = hour >= 12
+
+    val amPmEnglish: String
+        get() = if (hour < 12) "AM" else "PM"
+
+    val amPmMalayalam: String
+        get() = when {
+            hour in 4..11 -> "രാവിലെ (AM)"
+            hour in 12..15 -> "ഉച്ചയ്ക്ക് (PM)"
+            hour in 16..18 -> "വൈകുന്നേരം (PM)"
+            else -> if (hour >= 12) "രാത്രി (PM)" else "പുലർച്ചെ (AM)"
+        }
+
+    val hour12: Int
+        get() = when {
+            hour == 0 -> 12
+            hour > 12 -> hour - 12
+            else -> hour
+        }
+
+    val formattedDate: String
+        get() = String.format(java.util.Locale.US, "%02d/%02d/%04d", day, month, year)
+
+    val formattedTimeAmPm: String
+        get() = if (second > 0) {
+            String.format(java.util.Locale.US, "%02d:%02d:%02d %s", hour12, minute, second, amPmEnglish)
+        } else {
+            String.format(java.util.Locale.US, "%02d:%02d %s", hour12, minute, amPmEnglish)
+        }
+
+    val formattedTimeWithMalayalamPeriod: String
+        get() = "$formattedTimeAmPm ($amPmMalayalam)"
+
+    companion object {
+        fun to24Hour(hour12Input: Int, isPm: Boolean): Int {
+            val h = hour12Input.coerceIn(1, 12)
+            return if (isPm) {
+                if (h == 12) 12 else h + 12
+            } else {
+                if (h == 12) 0 else h
+            }
+        }
+    }
+}
 
 data class PlanetPosition(
     val planet: Planet,
@@ -508,3 +553,108 @@ data class CompleteJathakamReport(
     val muhurthamList: List<MuhurthamCategoryInfo>,
     val validationSummary: ValidationCheckResult
 )
+
+/**
+ * Removes dots (., •, ▸), commas (,), stars (*, ★, ☆), colons/semicolons (:, ;),
+ * brackets, dashes, and technical clutter from prediction text so Malayalam predictions
+ * read cleanly and naturally without any confusing symbols.
+ */
+fun String.cleanPredictionText(): String {
+    return this
+        .replace(Regex("\\([A-Za-z0-9 _/&.,+-]+\\)"), " ")
+        .replace(".", " ")
+        .replace(",", " ")
+        .replace("*", " ")
+        .replace("•", " ")
+        .replace("▸", " ")
+        .replace("★", " ")
+        .replace("☆", " ")
+        .replace(";", " ")
+        .replace(":", " ")
+        .replace("—", " ")
+        .replace("–", " ")
+        .replace("【", " ")
+        .replace("】", " ")
+        .replace("[", " ")
+        .replace("]", " ")
+        .replace("(", " ")
+        .replace(")", " ")
+        .replace("/", " ")
+        .replace("\"", " ")
+        .replace("'", " ")
+        .replace(Regex("[ \\t]+"), " ")
+        .lines()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
+        .trim()
+}
+
+fun LifeDomainReport.sanitized(): LifeDomainReport = copy(
+    titleMalayalam = titleMalayalam.cleanPredictionText(),
+    summaryMalayalam = summaryMalayalam.cleanPredictionText(),
+    detailedSections = detailedSections.map { (h, c) -> h.cleanPredictionText() to c.cleanPredictionText() },
+    supportivePeriodsMal = supportivePeriodsMal.cleanPredictionText(),
+    cautionPeriodsMal = cautionPeriodsMal.cleanPredictionText()
+)
+
+fun CareerCategoryItem.sanitized(): CareerCategoryItem = copy(
+    titleMalayalam = titleMalayalam.cleanPredictionText(),
+    supportingFactorsMal = supportingFactorsMal.cleanPredictionText(),
+    challengingFactorsMal = challengingFactorsMal.cleanPredictionText(),
+    relevantYogas = relevantYogas.map { it.cleanPredictionText() },
+    activeDashaSupportMal = activeDashaSupportMal.cleanPredictionText(),
+    transitSupportMal = transitSupportMal.cleanPredictionText(),
+    stabilityAndPromotionMal = stabilityAndPromotionMal.cleanPredictionText(),
+    examAndSelectionNoteMal = examAndSelectionNoteMal.cleanPredictionText()
+)
+
+fun LifeTimelineStage.sanitized(): LifeTimelineStage = copy(
+    titleMalayalam = titleMalayalam.cleanPredictionText(),
+    dominantMahadashaMal = dominantMahadashaMal.cleanPredictionText(),
+    dominantAntardashaMal = dominantAntardashaMal.cleanPredictionText(),
+    majorTransitNoteMal = majorTransitNoteMal.cleanPredictionText(),
+    activeYogasMal = activeYogasMal.cleanPredictionText(),
+    detailedMalayalamNarrative = detailedMalayalamNarrative.cleanPredictionText()
+)
+
+fun PeriodicHoroscopeReport.sanitized(): PeriodicHoroscopeReport = copy(
+    dailyMal = dailyMal.cleanPredictionText(),
+    weeklyMal = weeklyMal.cleanPredictionText(),
+    monthlyMal = monthlyMal.cleanPredictionText(),
+    yearlyMal = yearlyMal.cleanPredictionText()
+)
+
+fun YogaResult.sanitized(): YogaResult = copy(
+    nameMalayalam = nameMalayalam.cleanPredictionText(),
+    categoryMal = categoryMal.cleanPredictionText(),
+    conditionsSatisfiedMal = conditionsSatisfiedMal.cleanPredictionText(),
+    modificationOrCancellationMal = modificationOrCancellationMal.cleanPredictionText(),
+    dashaActivationMal = dashaActivationMal.cleanPredictionText(),
+    transitRelevanceMal = transitRelevanceMal.cleanPredictionText(),
+    positiveIndicationsMal = positiveIndicationsMal.cleanPredictionText(),
+    challengingIndicationsMal = challengingIndicationsMal.cleanPredictionText(),
+    detailedMalayalamExplanation = detailedMalayalamExplanation.cleanPredictionText()
+)
+
+fun PratyantardashaPeriod.sanitized(): PratyantardashaPeriod = copy(
+    relevantYogas = relevantYogas.map { it.cleanPredictionText() },
+    transitSupportMal = transitSupportMal.cleanPredictionText(),
+    interpretationMal = interpretationMal.cleanPredictionText()
+)
+
+fun AntardashaPeriod.sanitized(): AntardashaPeriod = copy(
+    careerAndPscMal = careerAndPscMal.cleanPredictionText(),
+    financeAndBusinessMal = financeAndBusinessMal.cleanPredictionText(),
+    marriageAndFamilyMal = marriageAndFamilyMal.cleanPredictionText(),
+    propertyAndForeignMal = propertyAndForeignMal.cleanPredictionText(),
+    detailedInterpretationMal = detailedInterpretationMal.cleanPredictionText(),
+    pratyantardashas = pratyantardashas.map { it.sanitized() }
+)
+
+fun MahadashaPeriod.sanitized(): MahadashaPeriod = copy(
+    lordPlacementSummaryMal = lordPlacementSummaryMal.cleanPredictionText(),
+    detailedInterpretationMal = detailedInterpretationMal.cleanPredictionText(),
+    antardashas = antardashas.map { it.sanitized() }
+)
+

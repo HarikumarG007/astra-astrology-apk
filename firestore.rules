@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.emailVerified is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHoroscopeRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.gender is string && data.gender in ['MALE', 'FEMALE', 'OTHER'] &&
+             data.birthDateFormatted is string && data.birthDateFormatted.size() >= 6 && data.birthDateFormatted.size() <= 30 &&
+             data.birthTimeFormatted is string && data.birthTimeFormatted.size() >= 4 && data.birthTimeFormatted.size() <= 40 &&
+             data.placeNameMalayalam is string && data.placeNameMalayalam.size() >= 1 && data.placeNameMalayalam.size() <= 150 &&
+             data.placeNameEnglish is string && data.placeNameEnglish.size() >= 1 && data.placeNameEnglish.size() <= 150 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.lagnaRashiMal is string && data.lagnaRashiMal.size() >= 1 && data.lagnaRashiMal.size() <= 60 &&
+             data.chandraRashiMal is string && data.chandraRashiMal.size() >= 1 && data.chandraRashiMal.size() <= 60 &&
+             data.nakshatraMal is string && data.nakshatraMal.size() >= 1 && data.nakshatraMal.size() <= 60 &&
+             data.pada is int && data.pada >= 1 && data.pada <= 4 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClientPaymentCreate(data, userId, orderId) {
+      return data.userId is string && data.userId == userId &&
+             data.orderId is string && data.orderId == orderId &&
+             data.amountPaise is int && data.amountPaise == 9900 &&
+             data.currency is string && data.currency == 'INR' &&
+             data.gateway is string && data.gateway in ['RAZORPAY', 'GOOGLE_PLAY'] &&
+             data.paymentStatus is string && data.paymentStatus == 'CREATED' &&
+             data.receipt is string && data.receipt.size() >= 1 && data.receipt.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. User Profile Collection (Strict owner-only PII isolation)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'emailVerified', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'emailVerified', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'emailVerified', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. User Saved Horoscopes Subcollection
+      match /horoscopes/{horoscopeId} {
+        allow get: if isOwner(userId) && isValidId(horoscopeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(horoscopeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'gender', 'birthDateFormatted', 'birthTimeFormatted',
+                           'placeNameMalayalam', 'placeNameEnglish', 'latitude', 'longitude',
+                           'lagnaRashiMal', 'chandraRashiMal', 'nakshatraMal', 'pada',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'gender', 'birthDateFormatted', 'birthTimeFormatted',
+                           'placeNameMalayalam', 'placeNameEnglish', 'latitude', 'longitude',
+                           'lagnaRashiMal', 'chandraRashiMal', 'nakshatraMal', 'pada',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidHoroscopeRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(horoscopeId) &&
+                         isValidHoroscopeRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'gender', 'birthDateFormatted', 'birthTimeFormatted',
+                           'placeNameMalayalam', 'placeNameEnglish', 'latitude', 'longitude',
+                           'lagnaRashiMal', 'chandraRashiMal', 'nakshatraMal', 'pada',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(horoscopeId);
+      }
+
+      // 3. Payment Orders Subcollection (Client may read own orders; only server Admin SDK can mark VERIFIED)
+      match /payments/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'orderId', 'amountPaise', 'currency', 'gateway',
+                           'paymentStatus', 'receipt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'orderId', 'amountPaise', 'currency', 'gateway',
+                           'paymentStatus', 'receipt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidClientPaymentCreate(incoming(), userId, orderId);
+
+        // Zero-trust lock: client cannot self-verify or alter payment status/amount after creation
+        allow update, delete: if false;
+      }
+
+      // 4. Premium Generated Reports Subcollection (Zero-trust: strictly written by verified backend Admin SDK; read-only to owning user)
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create, update, delete: if false;
+      }
+    }
+  }
+}

@@ -124,8 +124,9 @@ fun PeriodClassificationBadge(
 
 /**
  * Authentic Kerala-style 12-Rashi Square Chakra View.
- * Fixed clockwise signs starting with Meenam (top-left), Mesham (top-2nd), Idavam (top-3rd), Mithunam (top-right)...
- * Supports tapping any Rashi cell to inspect all planets and Bhava details inside that Rashi.
+ * Fixed clockwise signs starting with Meenam (top-left), Mesham (top-2nd), Idavam (top-3rd), Mithunam (top-right).
+ * Uses pure weighted Row/Column layout (no SubcomposeLayout/BoxWithConstraints) so it renders
+ * reliably inside any LazyColumn on all devices and emulators.
  */
 @Composable
 fun KeralaRashiChakraView(
@@ -136,18 +137,33 @@ fun KeralaRashiChakraView(
     modifier: Modifier = Modifier,
     onRashiSelected: ((Rashi) -> Unit)? = null
 ) {
-    var selectedRashi by remember { mutableStateOf<Rashi?>(lagnaRashi) }
+    var selectedRashi by remember(lagnaRashi) { mutableStateOf<Rashi?>(lagnaRashi) }
     val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
     val cellBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
     val centerBg = MaterialTheme.colorScheme.surface
 
-    // 4x4 grid mapping: null for center 2x2 cells, Rashi index (0..11) for outer 12 cells
-    val gridRashiMap = listOf(
-        listOf(Rashi.MEENAM, Rashi.MESHAM, Rashi.IDAVAM, Rashi.MITHUNAM),
-        listOf(Rashi.KUMBHAM, null, null, Rashi.KARKADAKAM),
-        listOf(Rashi.MAKARAM, null, null, Rashi.CHINGAM),
-        listOf(Rashi.DHANU, Rashi.VRISCHIKAM, Rashi.THULAM, Rashi.KANNI)
-    )
+    @Composable
+    fun RowScope.RenderCell(rashi: Rashi, cellModifier: Modifier = Modifier.weight(1f).fillMaxHeight()) {
+        val isLagna = (rashi == lagnaRashi)
+        val isSelected = (rashi == selectedRashi)
+        val houseNum = ((rashi.index - lagnaRashi.index + 12) % 12) + 1
+        val planetsInCell = planetSigns.entries
+            .filter { it.value == rashi }
+            .map { it.key }
+
+        RashiCellBox(
+            rashi = rashi,
+            houseNumber = houseNum,
+            isLagna = isLagna,
+            isSelected = isSelected,
+            planets = planetsInCell,
+            borderColor = borderColor,
+            modifier = cellModifier.clickable {
+                selectedRashi = rashi
+                onRashiSelected?.invoke(rashi)
+            }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -155,7 +171,7 @@ fun KeralaRashiChakraView(
             .testTag("kerala_rashi_chakra_${chartTitleMalayalam.take(6)}"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
@@ -164,126 +180,83 @@ fun KeralaRashiChakraView(
                 .border(2.dp, borderColor, RoundedCornerShape(14.dp))
                 .background(cellBg)
         ) {
-            val totalSide = maxWidth
-            val cellSize = totalSide / 4f
+            // Top Row (Row 0): Meenam, Mesham, Idavam, Mithunam
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                RenderCell(Rashi.MEENAM)
+                RenderCell(Rashi.MESHAM)
+                RenderCell(Rashi.IDAVAM)
+                RenderCell(Rashi.MITHUNAM)
+            }
 
-            Column(modifier = Modifier.fillMaxSize()) {
-                for (row in 0..3) {
-                    Row(modifier = Modifier.fillMaxWidth().height(cellSize)) {
-                        for (col in 0..3) {
-                            val rashi = gridRashiMap[row][col]
-                            if (rashi != null) {
-                                val isLagna = (rashi == lagnaRashi)
-                                val isSelected = (rashi == selectedRashi)
-                                val houseNum = ((rashi.index - lagnaRashi.index + 12) % 12) + 1
-                                val planetsInCell = planetSigns.entries
-                                    .filter { it.value == rashi }
-                                    .map { it.key }
+            // Middle 2 Rows (Rows 1 & 2): Left column (Kumbham, Makaram), Center 2x2 Box, Right column (Karkadakam, Chingam)
+            Row(modifier = Modifier.fillMaxWidth().weight(2f)) {
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        RenderCell(Rashi.KUMBHAM)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        RenderCell(Rashi.MAKARAM)
+                    }
+                }
 
-                                RashiCellBox(
-                                    rashi = rashi,
-                                    houseNumber = houseNum,
-                                    isLagna = isLagna,
-                                    isSelected = isSelected,
-                                    planets = planetsInCell,
-                                    borderColor = borderColor,
-                                    modifier = Modifier
-                                        .size(cellSize)
-                                        .clickable {
-                                            selectedRashi = rashi
-                                            onRashiSelected?.invoke(rashi)
-                                        }
-                                )
-                            } else if (row == 1 && col == 1) {
-                                // Render 2x2 Center Medallion Box
-                                Box(
-                                    modifier = Modifier
-                                        .size(cellSize * 2f)
-                                        .background(centerBg)
-                                        .border(1.5.dp, borderColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center,
-                                        modifier = Modifier.padding(8.dp)
-                                    ) {
-                                        YinYangBalanceMedallion(size = 28.dp)
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = chartTitleMalayalam,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Text(
-                                            text = chartSubtitleMalayalam,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontSize = 11.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "ലഗ്നം: ${lagnaRashi.malayalamName}",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            } else if ((row == 1 && col == 2) || (row == 2 && (col == 1 || col == 2))) {
-                                // Occupied by the 2x2 center box; handled below via overlay
-                                Spacer(modifier = Modifier.size(cellSize))
-                            }
-                        }
+                // 2x2 Center Medallion Box
+                Box(
+                    modifier = Modifier
+                        .weight(2f)
+                        .fillMaxHeight()
+                        .background(centerBg)
+                        .border(1.5.dp, borderColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(8.dp)
+                    ) {
+                        YinYangBalanceMedallion(size = 28.dp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = chartTitleMalayalam,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = chartSubtitleMalayalam,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "ലഗ്നം: ${lagnaRashi.malayalamName}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        RenderCell(Rashi.KARKADAKAM)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        RenderCell(Rashi.CHINGAM)
                     }
                 }
             }
 
-            // Overlay the 2x2 center box cleanly over (row 1..2, col 1..2)
-            Box(
-                modifier = Modifier
-                    .offset(x = cellSize, y = cellSize)
-                    .size(cellSize * 2f)
-                    .background(centerBg)
-                    .border(1.5.dp, borderColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(8.dp)
-                ) {
-                    YinYangBalanceMedallion(size = 28.dp)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = chartTitleMalayalam,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = chartSubtitleMalayalam,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "ലഗ്നം: ${lagnaRashi.malayalamName}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+            // Bottom Row (Row 3): Dhanu, Vrischikam, Thulam, Kanni
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                RenderCell(Rashi.DHANU)
+                RenderCell(Rashi.VRISCHIKAM)
+                RenderCell(Rashi.THULAM)
+                RenderCell(Rashi.KANNI)
             }
         }
 

@@ -292,26 +292,28 @@ object VimshottariDashaEngine {
         lagnaRashi: Rashi,
         planetsMap: Map<Planet, PlanetPosition>
     ): String {
-        val pos = planetsMap[lord] ?: return ""
-        val ownedStr = if (pos.ownedHouses.isNotEmpty()) {
-            "${pos.ownedHouses.joinToString(", ")} എന്നീ ഭാവങ്ങളുടെ ആധിപത്യവും"
-        } else {
-            "ഛായാഗ്രഹ സവിശേഷതകളും"
-        }
-        val retroNote = if (pos.isRetrograde) "ഗ്രഹം വക്രഗതിയിലായതിനാൽ ആഴത്തിലുള്ള പുനർവിചിന്തനവും പരിശ്രമവും ആവശ്യമാണ്." else ""
-        val combustNote = if (pos.isCombust) "സൂര്യസാമീപ്യം മൂലം മൗഢ്യാവസ്ഥ ഉള്ളതിനാൽ ഫലപ്രാപ്തിക്കായി ക്ഷമയും സ്ഥിരോത്സാഹവും അനിവാര്യമാണ്." else ""
+        return when (classification) {
+            PeriodClassification.FAVORABLE -> """
+                ${lord.malayalamName} ദശാകാലം പൊതുവെ ജീവിതത്തിൽ നല്ല പുരോഗതിയും സന്തോഷവും നൽകുന്ന അനുകൂല കാലഘട്ടമാണ്
+                തൊഴിൽ രംഗത്ത് പുതിയ അവസരങ്ങളും സ്ഥാനക്കയറ്റവും മേലധികാരികളുടെ അംഗീകാരവും ലഭിക്കും സർക്കാർ ജോലി പി എസ് സി മത്സരപ്പരീക്ഷകൾ എന്നിവയ്ക്ക് ശ്രമിക്കുന്നവർക്ക് ഈ കാലഘട്ടത്തിൽ മികച്ച വിജയം കൈവരിക്കാൻ സാധിക്കും
+                വരുമാനം മെച്ചപ്പെടാനും ഭൂമി വീട് വാഹനം സ്വർണ്ണം എന്നിവ സ്വന്തമാക്കാനും സമ്പാദ്യം വർദ്ധിപ്പിക്കാനും യോഗമുണ്ട്
+                കുടുംബത്തിൽ സമാധാനവും മംഗളകർമ്മങ്ങളും നടക്കും മനസ്സിന് സന്തോഷവും ആത്മവിശ്വാസവും നൽകുന്ന അനുഭവങ്ങൾ ഈ ദശാകാലത്ത് വന്നുചേരും
+            """.trimIndent()
 
-        return """
-            【${classification.malayalamLabel}】 — ${lord.malayalamName} മഹാദശ (${lord.dashaYears} വർഷം)
-            
-            • ഗ്രഹസ്ഥിതി വിശകലനം: ${lagnaRashi.malayalamName} ലഗ്നജാതകത്തിൽ ${lord.malayalamName} $ownedStr വഹിച്ചുകൊണ്ട് ${pos.houseFromLagna}-ാം ഭാവത്തിൽ (${pos.rashi.malayalamName} രാശിയിൽ, ${pos.nakshatra.malayalamName} നക്ഷത്രം ${pos.pada}-ാം പാദം) ${pos.dignity.malayalam} ആയി സ്ഥിതി ചെയ്യുന്നു. നവാംശകത്തിൽ (D9) ${pos.navamsaRashi.malayalamName} രാശിയിലും ദശാംശകത്തിൽ (D10) ${pos.dasamsaRashi.malayalamName} രാശിയിലുമാണ് ഗ്രഹസ്ഥിതി. $retroNote $combustNote
-            
-            • തൊഴിൽ, സർക്കാർ ജോലി & PSC സാധ്യതകൾ: ${pos.houseFromLagna}-ാം ഭാവബന്ധവും ${pos.dasamsaRashi.malayalamName} ദശാംശക സ്ഥിതിയും പരിഗണിക്കുമ്പോൾ, കരിയറിൽ ${if (classification == PeriodClassification.FAVORABLE) "ഉദ്യോഗക്കയറ്റം, സ്ഥിരവരുമാനം, മത്സരപ്പരീക്ഷകളിൽ മികച്ച പ്രകടനം എന്നിവയ്ക്ക് അനുകൂലമായ സാഹചര്യം രൂപപ്പെടുന്നു" else if (classification == PeriodClassification.MIXED) "കഠിനാധ്വാനത്തിലൂടെ ഘട്ടംഘട്ടമായ പുരോഗതിയും തൊഴിൽ മാറ്റ ആലോചനകളും ഉണ്ടാകാം" else "തൊഴിൽപരമായ സമ്മർദ്ദങ്ങൾ, സ്ഥലംമാറ്റം അല്ലെങ്കിൽ പരീക്ഷകളിൽ കൂടുതൽ കഠിനപരിശ്രമം ആവശ്യമായി വരുന്ന സാഹചര്യം കാണുന്നു"}.
-            
-            • ധനസ്ഥിതി, വ്യവസായം & സമ്പാദ്യം: ${pos.ashtakavargaBindus} അഷ്ടകവർഗ്ഗ ബിന്ദുക്കളുടെ ബലത്തോടെ നിൽക്കുന്ന ${lord.malayalamName}, സാമ്പത്തിക കാര്യങ്ങളിൽ ${if (classification == PeriodClassification.CHALLENGING) "അമിത ചെലവുകളും കടബാധ്യതകളും ഒഴിവാക്കി കരുതലോടെ നീങ്ങണമെന്ന് സൂചിപ്പിക്കുന്നു" else "വരുമാന വർദ്ധനവിനും ദീർഘകാല നിക്ഷേപങ്ങൾക്കും സഹായകമായ അവസരങ്ങൾ നൽകുന്നു"}.
-            
-            • കുടുംബം, വിവാഹം, വസ്തു-വാഹന യോഗം & വിദേശയാത്ര: ${pos.aspectedHouses.joinToString(", ")} ഭാവങ്ങളിലേക്ക് ${lord.malayalamName} ദൃഷ്ടി ചെയ്യുന്നതുവഴി കുടുംബ ഉത്തരവാദിത്തങ്ങൾ, ഗൃഹനിർമ്മാണ-വാഹന ആഗ്രഹങ്ങൾ, യാത്രകൾ എന്നിവ ഈ ദശാകാലത്ത് പ്രധാന ജീവിത വിഷയങ്ങളായി മാറുന്നു.
-        """.trimIndent()
+            PeriodClassification.MIXED -> """
+                ${lord.malayalamName} ദശാകാലം പരിശ്രമത്തിന് അനുസരിച്ച് ഘട്ടംഘട്ടമായി നല്ല ഫലങ്ങൾ ലഭിക്കുന്ന കാലഘട്ടമാണ്
+                തൊഴിൽ രംഗത്ത് ആത്മാർത്ഥമായി പ്രവർത്തിക്കുന്നതിലൂടെ സ്ഥിരതയും പുരോഗതിയും നിലനിർത്താൻ സാധിക്കും മത്സരപ്പരീക്ഷകളിൽ വിജയിക്കാൻ ചിട്ടയായ പഠനവും തുടർച്ചയായ പരിശീലനവും ആവശ്യമാണ്
+                നല്ല വരുമാനം വന്നുചേരുമെങ്കിലും കുടുംബാവശ്യങ്ങൾക്കായുള്ള ചെലവുകളും വർദ്ധിക്കാൻ സാധ്യതയുള്ളതിനാൽ പണം സൂക്ഷിച്ച് കൈകാര്യം ചെയ്യുന്നത് ഗുണം ചെയ്യും
+                കുടുംബാംഗങ്ങളോട് സൗമ്യമായി സംസാരിക്കുന്നതും പ്രധാന തീരുമാനങ്ങൾ എല്ലാവരുമായി ആലോചിച്ച് എടുക്കുന്നതും ജീവിതത്തിൽ സമാധാനം നൽകും
+            """.trimIndent()
+
+            PeriodClassification.CHALLENGING -> """
+                ${lord.malayalamName} ദശാകാലത്ത് എല്ലാ കാര്യങ്ങളിലും അല്പം കൂടുതൽ ക്ഷമയും ശ്രദ്ധയും പുലർത്തേണ്ട സമയമാണ്
+                തൊഴിലിടത്തിൽ തിടുക്കത്തിൽ തീരുമാനങ്ങൾ എടുക്കുകയോ ജോലി ഉപേക്ഷിക്കുകയോ ചെയ്യരുത് കഠിനാധ്വാനവും സത്യസന്ധതയും വഴി തടസ്സങ്ങളെ മറികടക്കാൻ സാധിക്കും
+                വലിയ സാമ്പത്തിക ഇടപാടുകൾ വായ്പകൾ മറ്റുള്ളവർക്ക് ജാമ്യം നിൽക്കൽ എന്നിവ ഈ കാലയളവിൽ ഒഴിവാക്കുന്നത് നല്ലതാണ്
+                കുടുംബത്തിൽ തർക്കങ്ങൾ ഒഴിവാക്കി സമാധാനത്തോടെ നീങ്ങുക ദിവസവും അല്പസമയം പ്രാർത്ഥനയ്ക്കായി മാറ്റിവെക്കുന്നത് മനസ്സിന് വലിയ ആശ്വാസവും കരുത്തും നൽകും
+            """.trimIndent()
+        }
     }
 
     private fun generateAntardashaDetailedMalayalam(
@@ -320,53 +322,46 @@ object VimshottariDashaEngine {
         classification: PeriodClassification,
         planetsMap: Map<Planet, PlanetPosition>
     ): List<String> {
-        val mPos = planetsMap[mahaLord]
-        val aPos = planetsMap[antarLord]
-        val mHouse = mPos?.houseFromLagna ?: 1
-        val aHouse = aPos?.houseFromLagna ?: 1
-        val aRashi = aPos?.rashi?.malayalamName ?: ""
-        val aNak = aPos?.nakshatra?.malayalamName ?: ""
-        val aDignity = aPos?.dignity?.malayalam ?: ""
-        val relDist = ((aHouse - mHouse + 12) % 12) + 1
-
         val careerMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "മഹാദശാനാഥനായ ${mahaLord.malayalamName} (${mHouse}-ാം ഭാവം), അപഹാരനാഥനായ ${antarLord.malayalamName} (${aHouse}-ാം ഭാവം, $aDignity) എന്നിവരുടെ അനുകൂല സംയോഗം തൊഴിൽരംഗത്ത് പുതിയ ഉത്തരവാദിത്തങ്ങൾ, പ്രൊമോഷൻ, സർക്കാർ/PSC/മത്സരപ്പരീക്ഷകളിൽ ഏകാഗ്രതയും അനുകൂല ഫലസാധ്യതയും നൽകുന്നു."
+                "തൊഴിൽ രംഗത്ത് പുതിയ ഉത്തരവാദിത്തങ്ങളും സ്ഥാനക്കയറ്റവും ലഭിക്കാൻ അനുകൂലമായ സമയമാണ് സർക്കാർ ജോലി പി എസ് സി പരീക്ഷകൾ എന്നിവയിൽ നല്ല വിജയം പ്രതീക്ഷിക്കാം"
             PeriodClassification.MIXED ->
-                "${mahaLord.malayalamName} ദശയിലെ ${antarLord.malayalamName} അപഹാരത്തിൽ ($aHouse-ാം ഭാവബന്ധം) തൊഴിലിൽ സ്ഥിരത നിലനിർത്താൻ അധിക പരിശ്രമം വേണ്ടിവരും. ജോലി മാറ്റത്തിനോ പുതിയ സംരംഭങ്ങൾക്കോ മുതിരുമ്പോൾ രേഖകൾ സൂക്ഷ്മമായി പരിശോധിക്കുക."
+                "തൊഴിലിൽ സ്ഥിരത നിലനിർത്താൻ അല്പം കൂടുതൽ പരിശ്രമം ആവശ്യമാണ് പുതിയ ജോലിയിലേക്കോ സംരംഭങ്ങളിലേക്കോ മാറുമ്പോൾ നന്നായി ആലോചിച്ച് തീരുമാനമെടുക്കുക"
             PeriodClassification.CHALLENGING ->
-                "ദശാനാഥനും അപഹാരനാഥനും തമ്മിൽ $relDist-ാം ഭാവസ്ഥിതി വരുന്നതിനാൽ തൊഴിലിടത്തിൽ മേലധികാരികളുമായുള്ള അഭിപ്രായവ്യത്യാസങ്ങൾ ഒഴിവാക്കണം. തിടുക്കത്തിലുള്ള രാജി സമർപ്പണമോ വലിയ സാമ്പത്തിക റിസ്കുകളോ ഈ കാലയളവിൽ ഒഴിവാക്കുന്നത് ഉചിതം."
+                "തൊഴിലിടത്തിൽ സഹപ്രവർത്തകരുമായും മേലധികാരികളുമായും തർക്കങ്ങൾ ഒഴിവാക്കി സമാധാനത്തോടെ ജോലി ചെയ്യുക തിടുക്കത്തിലുള്ള ജോലി മാറ്റം ഈ സമയത്ത് ഒഴിവാക്കണം"
         }
 
         val financeMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "ധനവരവ് മെച്ചപ്പെടാനും മുൻകാല നിക്ഷേപങ്ങളിൽ നിന്ന് ആദായം ലഭിക്കാനും സാധ്യതയുണ്ട്. സമ്പാദ്യ പദ്ധതികൾക്ക് തുടക്കം കുറിക്കാൻ ഉചിതമായ സമയമാണ്."
+                "സാമ്പത്തിക നില മെച്ചപ്പെടാനും മുൻപ് നടത്തിയ നിക്ഷേപങ്ങളിൽ നിന്ന് ലാഭം ലഭിക്കാനും സാധ്യതയുണ്ട് ഭാവിക്കായി പണം സമ്പാദിക്കാൻ നല്ല സമയമാണ്"
             PeriodClassification.MIXED ->
-                "വരുമാനത്തോടൊപ്പം കുടുംബാവശ്യങ്ങൾക്കായുള്ള ചെലവുകളും വർദ്ധിക്കാൻ സാധ്യതയുള്ളതിനാൽ കൃത്യമായ സാമ്പത്തിക അച്ചടക്കം പാലിക്കുക."
+                "വരുമാനത്തോടൊപ്പം ചെലവുകളും വരാൻ സാധ്യതയുള്ളതിനാൽ അനാവശ്യ ചെലവുകൾ കുറച്ച് സാമ്പത്തിക അച്ചടക്കം പാലിക്കുക"
             PeriodClassification.CHALLENGING ->
-                "വലിയ വായ്പകൾ, ജാമ്യം നിൽക്കൽ, ഊഹക്കച്ചവടം എന്നിവയിൽ പ്രത്യേക ജാഗ്രത പുലർത്തേണ്ട കാലഘട്ടമാണ്."
+                "വലിയ കടങ്ങൾ വാങ്ങുന്നതും പരിചയമില്ലാത്ത സാമ്പത്തിക ഇടപാടുകളിൽ ഏർപ്പെടുന്നതും ഈ കാലയളവിൽ ഒഴിവാക്കണം"
         }
 
         val marriageFamilyMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "കുടുംബത്തിൽ സമാധാനവും മംഗളകർമ്മങ്ങളും നടക്കാൻ അനുകൂലമായ ഗ്രഹസ്ഥിതിയാണ്. അവിവാഹിതർക്ക് അനുയോജ്യമായ ആലോചനകൾ പുരോഗമിക്കാൻ സാധ്യതയുണ്ട്."
+                "കുടുംബത്തിൽ സന്തോഷവും സമാധാനവും മംഗളകാര്യങ്ങളും നടക്കും അവിവാഹിതർക്ക് നല്ല വിവാഹ ആലോചനകൾ വന്നുചേരാൻ സാധ്യതയുണ്ട്"
             PeriodClassification.MIXED ->
-                "കുടുംബാംഗങ്ങളുടെ അഭിപ്രായങ്ങളെ മാനിച്ച് മുന്നോട്ട് പോകുന്നത് വഴി ആശയവിനിമയത്തിലെ ചെറിയ അസ്വാരസ്യങ്ങൾ ഒഴിവാക്കാം."
+                "കുടുംബാംഗങ്ങളുടെ അഭിപ്രായങ്ങളെ മാനിച്ച് മുന്നോട്ട് പോകുന്നത് വീട്ടിൽ ഐക്യവും സന്തോഷവും നിലനിർത്താൻ സഹായിക്കും"
             PeriodClassification.CHALLENGING ->
-                "ദാമ്പത്യത്തിലും കുടുംബബന്ധങ്ങളിലും ക്ഷമയും പരസ്പര ധാരണയും അത്യന്താപേക്ഷിതമാണ്. വാഗ്വാദങ്ങൾ ഒഴിവാക്കുക."
+                "ദാമ്പത്യത്തിലും കുടുംബബന്ധങ്ങളിലും ചെറിയ കാര്യങ്ങളെ ചൊല്ലിയുള്ള പിണക്കങ്ങൾ ഒഴിവാക്കി ക്ഷമയോടെ സംസാരിക്കുക"
         }
 
-        val propertyForeignMal =
-            "${antarLord.malayalamName} ${aHouse}-ാം ഭാവത്തിൽ ($aRashi രാശി, $aNak നക്ഷത്രം) നിൽക്കുന്നതിനാൽ ${if (aHouse in listOf(3, 4, 9, 12)) "വസ്തു-വാഹന കാര്യങ്ങളിലും ദൂരയാത്ര/വിദേശ അവസരങ്ങളിലും പ്രകടമായ ചലനങ്ങൾ പ്രതീക്ഷിക്കാം." else "സ്ഥലംമാറ്റം, ഗൃഹനവീകരണം എന്നിവയുമായി ബന്ധപ്പെട്ട തീരുമാനങ്ങൾ ആലോചിച്ച് കൈക്കൊള്ളുക."}"
+        val propertyForeignMal = when (classification) {
+            PeriodClassification.FAVORABLE ->
+                "വീട് നിർമ്മാണം വസ്തു വാങ്ങൽ വാഹനം സ്വന്തമാക്കൽ വിദേശയാത്ര എന്നിവയ്ക്ക് അനുകൂലമായ അവസരങ്ങൾ വന്നുചേരും"
+            else ->
+                "വസ്തു വാഹന ഇടപാടുകളിലും യാത്രകളിലും രേഖകൾ കൃത്യമായി പരിശോധിച്ച് കരുതലോടെ തീരുമാനങ്ങൾ എടുക്കുക"
+        }
 
         val fullMal = """
-            【${classification.malayalamLabel}】 — ${mahaLord.malayalamName} മഹാദശയിൽ ${antarLord.malayalamName} അപഹാരം (അന്തർദശ)
-            
-            • ഗ്രഹബന്ധം: മഹാദശാനാഥനായ ${mahaLord.malayalamName} ലഗ്നാൽ $mHouse-ാം ഭാവത്തിലും, അപഹാരനാഥനായ ${antarLord.malayalamName} ലഗ്നാൽ $aHouse-ാം ഭാവത്തിലും ($aRashi രാശി, $aNak നക്ഷത്രം, $aDignity) സ്ഥിതി ചെയ്യുന്നു. ദശാനാഥനിൽ നിന്ന് അപഹാരനാഥൻ $relDist-ാം ഭാവത്തിലാണ് നിലകൊള്ളുന്നത്.
-            • തൊഴിൽ & പരീക്ഷാ പ്രവണത: $careerMal
-            • ധനസ്ഥിതി & വ്യവസായം: $financeMal
-            • വിവാഹം & കുടുംബം: $marriageFamilyMal
-            • വസ്തു, വാഹനം & വിദേശയാത്ര: $propertyForeignMal
+            ${mahaLord.malayalamName} ദശയിലെ ${antarLord.malayalamName} അപഹാര കാലഘട്ട ഫലം
+            തൊഴിൽ ഫലം $careerMal
+            സാമ്പത്തിക ഫലം $financeMal
+            കുടുംബവും വിവാഹവും $marriageFamilyMal
+            വീടും യാത്രയും $propertyForeignMal
         """.trimIndent()
 
         return listOf(careerMal, financeMal, marriageFamilyMal, propertyForeignMal, fullMal)
@@ -380,8 +375,13 @@ object VimshottariDashaEngine {
         relHouses: List<Int>,
         planetsMap: Map<Planet, PlanetPosition>
     ): String {
-        val pPos = planetsMap[pratyLord]
-        val hInfo = if (pPos != null) "${pPos.houseFromLagna}-ാം ഭാവസ്ഥിതിയും (${pPos.rashi.malayalamName}) ${pPos.dignity.malayalam} അവസ്ഥയും" else "ഗ്രഹസ്ഥിതിയും"
-        return "${mahaLord.malayalamName} മഹാദശ — ${antarLord.malayalamName} അപഹാരം — ${pratyLord.malayalamName} പ്രത്യന്തരദശ (${classification.malayalamLabel}): പ്രത്യന്തരദശാനാഥനായ ${pratyLord.malayalamName}-ന്റെ $hInfo മൂലം ${relHouses.joinToString(", ")} ഭാവങ്ങളുമായി ബന്ധപ്പെട്ട ഫലങ്ങൾ ഈ സൂക്ഷ്മ കാലയളവിൽ സജീവമാകുന്നു. ${if (classification == PeriodClassification.FAVORABLE) "പ്രധാന തൊഴിൽ-കുടുംബ തീരുമാനങ്ങൾക്കും പഠന-പരീക്ഷാ തയ്യാറെടുപ്പുകൾക്കും ഈ സമയം അനുകൂലമാണ്." else if (classification == PeriodClassification.MIXED) "സാധാരണ പുരോഗതിക്കൊപ്പം ചെലവുകളിലും സമയക്രമത്തിലും ശ്രദ്ധ പുലർത്തുക." else "ആരോഗ്യ-തൊഴിൽ-സാമ്പത്തിക കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി സംയമനത്തോടെ പ്രവർത്തിക്കേണ്ട സമയമാണ്."}"
+        return when (classification) {
+            PeriodClassification.FAVORABLE ->
+                "ഈ ചെറിയ കാലയളവിൽ തൊഴിൽ പഠനം കുടുംബം എന്നീ കാര്യങ്ങളിൽ മനസ്സിന് സന്തോഷം നൽകുന്ന നല്ല അനുഭവങ്ങൾ ഉണ്ടാകും പ്രധാന കാര്യങ്ങൾ തുടങ്ങാൻ നല്ല സമയമാണ്"
+            PeriodClassification.MIXED ->
+                "സാധാരണ രീതിയിലുള്ള പുരോഗതി അനുഭവപ്പെടുന്ന സമയമാണ് ചെലവുകളിലും സമയക്രമത്തിലും ശ്രദ്ധ പുലർത്തി മുന്നോട്ട് പോവുക"
+            PeriodClassification.CHALLENGING ->
+                "ആരോഗ്യം തൊഴിൽ പണമിടപാടുകൾ എന്നിവയിൽ തിടുക്കം ഒഴിവാക്കി സമാധാനത്തോടെയും ശ്രദ്ധയോടെയും പ്രവർത്തിക്കേണ്ട സമയമാണ്"
+        }
     }
 }

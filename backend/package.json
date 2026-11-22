@@ -1,0 +1,22 @@
+{
+  "name": "astra-astrology-malayalam-backend",
+  "version": "1.0.0",
+  "description": "Backend server for Astra Astrology Malayalam ₹99 Razorpay checkout, server-side 14-section Malayalam PDF generation, private storage, and Brevo email delivery.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.1.0",
+    "helmet": "^8.0.0",
+    "pdfkit": "^0.16.0",
+    "razorpay": "^2.9.6"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

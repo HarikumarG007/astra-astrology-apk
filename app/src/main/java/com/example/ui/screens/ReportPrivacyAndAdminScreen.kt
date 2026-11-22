@@ -29,6 +29,7 @@ import com.example.R
 import com.example.data.SavedHoroscopeEntity
 import com.example.engine.AstronomicalEphemerisEngine
 import com.example.model.CompleteJathakamReport
+import com.example.model.cleanPredictionText
 import com.example.util.JathakamPdfGenerator
 import com.example.viewmodel.AdminConfigState
 import kotlinx.coroutines.Dispatchers
@@ -1040,23 +1041,6 @@ fun SecureAdminPanelView(
                             }
                             AdminToggleRow("Strict Session-Only Privacy Default", adminConfig.strictSessionOnlyDefault) { v ->
                                 onUpdateConfig { it.copy(strictSessionOnlyDefault = v) }
-                            }
-
-                            HorizontalDivider()
-                            Text("2. Non-Intrusive Advertisement Configuration", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(
-                                "പരസ്യങ്ങൾ ജാതക കണക്കുകൂട്ടലുകളെ ഒരിക്കലും തടസ്സപ്പെടുത്തുന്നില്ല.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            AdminToggleRow("Master Ad Support Enabled", adminConfig.adsMasterEnabled) { v ->
-                                onUpdateConfig { it.copy(adsMasterEnabled = v) }
-                            }
-                            AdminToggleRow("Banner Ad Slot", adminConfig.bannerAdEnabled) { v ->
-                                onUpdateConfig { it.copy(bannerAdEnabled = v) }
-                            }
-                            AdminToggleRow("Rewarded Ad", adminConfig.rewardedAdEnabled) { v ->
-                                onUpdateConfig { it.copy(rewardedAdEnabled = v) }
                             }
                         }
                     }

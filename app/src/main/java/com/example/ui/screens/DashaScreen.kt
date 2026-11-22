@@ -24,7 +24,8 @@ import com.example.ui.components.PeriodClassificationBadge
 
 /**
  * Interactive Vimshottari Dasha Screen:
- * Supports tapping Mahadasha -> Antardasha -> Pratyantardasha with full Malayalam interpretations.
+ * Shows simple, clean Malayalam predictions for Mahadasha -> Antardasha -> Pratyantardasha,
+ * while keeping technical astrological metadata hidden by default.
  */
 @Composable
 fun DashaScreen(report: CompleteJathakamReport) {
@@ -35,7 +36,9 @@ fun DashaScreen(report: CompleteJathakamReport) {
     var selectedPraty by remember(selectedAntar) {
         mutableStateOf(selectedAntar.pratyantardashas.find { it.isCurrent } ?: selectedAntar.pratyantardashas.first())
     }
-    var showFullMahaDetails by remember { mutableStateOf(true) }
+    var showMahaTechDetails by remember { mutableStateOf(false) }
+    var showAntarTechDetails by remember { mutableStateOf(false) }
+    var showPratyTechDetails by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("dasha_screen_list"),
@@ -51,23 +54,23 @@ fun DashaScreen(report: CompleteJathakamReport) {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "വിംശോത്തരി ദശാ-അപഹാര-പ്രത്യന്തരദശ ക്രമം",
+                        text = "ദശാകാല ഫലങ്ങൾ",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = report.birthDashaBalanceMal,
+                        text = report.birthDashaBalanceMal.cleanPredictionText(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Text(
-                        text = "നിലവിലെ ദശാകാലം: ${report.currentMahadasha.lord.malayalamName} മഹാദശ → ${report.currentAntardasha.antardashaLord.malayalamName} അപഹാരം → ${report.currentPratyantardasha.pratyantardashaLord.malayalamName} പ്രത്യന്തരദശ",
+                        text = "ഇപ്പോഴത്തെ ദശാകാലം ${report.currentMahadasha.lord.malayalamName.cleanPredictionText()} ദശയിൽ ${report.currentAntardasha.antardashaLord.malayalamName.cleanPredictionText()} അപഹാരം",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "മഹാദശ → അപഹാരം → പ്രത്യന്തരദശ എന്ന ക്രമത്തിൽ തൊട്ട് (Tap) ഓരോ കാലഘട്ടത്തിന്റെയും വിശദമായ മലയാളം ഫലങ്ങൾ വായിക്കാം.",
+                        text = "താഴെയുള്ള ദശകളും അപഹാരങ്ങളും തിരഞ്ഞെടുത്ത് ഓരോ കാലഘട്ടത്തിലെയും ലളിതമായ മലയാളം പ്രവചനങ്ങൾ വായിക്കാം",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -78,7 +81,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
         // 2. Level 1: Interactive 9 Mahadasha Timeline Selector
         item {
             Text(
-                text = "ഘട്ടം 1: മഹാദശ തിരഞ്ഞെടുക്കുക (Select Mahadasha)",
+                text = "മഹാദശ തിരഞ്ഞെടുക്കുക",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -119,7 +122,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
                                 )
                                 if (maha.isCurrent) {
                                     Text(
-                                        text = "നിലവിൽ",
+                                        text = "ഇപ്പോൾ",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.tertiary
@@ -127,12 +130,12 @@ fun DashaScreen(report: CompleteJathakamReport) {
                                 }
                             }
                             Text(
-                                text = "${maha.startDateFormatted} –\n${maha.endDateFormatted}",
+                                text = "${maha.startDateFormatted} മുതൽ\n${maha.endDateFormatted} വരെ",
                                 fontSize = 11.5.sp,
                                 lineHeight = 15.sp
                             )
                             Text(
-                                text = "ശേഷിക്കുന്നത്: ${maha.remainingYearsFormatted}",
+                                text = "ശേഷിക്കുന്നത് ${maha.remainingYearsFormatted.cleanPredictionText()}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -142,7 +145,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
             }
         }
 
-        // Selected Mahadasha Detailed Prediction Card
+        // Selected Mahadasha Clean Prediction Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -157,12 +160,12 @@ fun DashaScreen(report: CompleteJathakamReport) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${selectedMaha.lord.malayalamName} മഹാദശ ഫലം",
+                                text = "${selectedMaha.lord.malayalamName.cleanPredictionText()} മഹാദശ ഫലം",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "${selectedMaha.startDateFormatted} മുതൽ ${selectedMaha.endDateFormatted} വരെ (${selectedMaha.durationYears.toInt()} വർഷം)",
+                                text = "${selectedMaha.startDateFormatted} മുതൽ ${selectedMaha.endDateFormatted} വരെ",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -170,30 +173,38 @@ fun DashaScreen(report: CompleteJathakamReport) {
                         PeriodClassificationBadge(classification = selectedMaha.classification)
                     }
 
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                    Text(
+                        text = selectedMaha.detailedInterpretationMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+
+                    // Technical details hidden by default
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showFullMahaDetails = !showFullMahaDetails },
+                            .clickable { showMahaTechDetails = !showMahaTechDetails }
+                            .padding(top = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = selectedMaha.lordPlacementSummaryMal,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
+                            text = if (showMahaTechDetails) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Icon(
-                            imageVector = if (showFullMahaDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = "Toggle Mahadasha Details"
+                            imageVector = if (showMahaTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Mahadasha Technical Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-
-                    if (showFullMahaDetails) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                    if (showMahaTechDetails) {
                         Text(
-                            text = selectedMaha.detailedInterpretationMal,
-                            style = MaterialTheme.typography.bodyLarge
+                            text = selectedMaha.lordPlacementSummaryMal.cleanPredictionText(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -203,7 +214,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
         // 3. Level 2: Antardasha Selector inside Selected Mahadasha
         item {
             Text(
-                text = "ഘട്ടം 2: ${selectedMaha.lord.malayalamName.substringBefore(" ")} ദശയിലെ അപഹാരങ്ങൾ (Select Antardasha)",
+                text = "${selectedMaha.lord.malayalamName.substringBefore(" ")} ദശയിലെ അപഹാരങ്ങൾ",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -220,7 +231,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
                         },
                         label = {
                             Text(
-                                "${antar.antardashaLord.malayalamName.substringBefore(" ")}${if (antar.isCurrent) " ★" else ""}",
+                                "${antar.antardashaLord.malayalamName.substringBefore(" ")}${if (antar.isCurrent) " ഇപ്പോൾ" else ""}",
                                 style = MaterialTheme.typography.labelLarge
                             )
                         },
@@ -230,7 +241,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
             }
         }
 
-        // Selected Antardasha Detailed Prediction Card
+        // Selected Antardasha Clean Prediction Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -245,12 +256,12 @@ fun DashaScreen(report: CompleteJathakamReport) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${selectedMaha.lord.malayalamName.substringBefore(" ")} ദശ — ${selectedAntar.antardashaLord.malayalamName} അപഹാരം",
+                                text = "${selectedMaha.lord.malayalamName.substringBefore(" ")} ദശയിൽ ${selectedAntar.antardashaLord.malayalamName.cleanPredictionText()} അപഹാരം",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "${selectedAntar.startDateFormatted} – ${selectedAntar.endDateFormatted} (${selectedAntar.durationMonthsFormatted})",
+                                text = "${selectedAntar.startDateFormatted} മുതൽ ${selectedAntar.endDateFormatted} വരെ",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -259,23 +270,45 @@ fun DashaScreen(report: CompleteJathakamReport) {
                     }
 
                     Text(
-                        text = "സജീവ ഭാവങ്ങൾ: ${selectedAntar.relevantHouses.joinToString(", ")}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Text(
-                        text = selectedAntar.detailedInterpretationMal,
+                        text = selectedAntar.detailedInterpretationMal.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyLarge
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showAntarTechDetails = !showAntarTechDetails }
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showAntarTechDetails) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showAntarTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Antardasha Technical Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showAntarTechDetails) {
+                        Text(
+                            text = "സജീവ ഭാവങ്ങൾ ${selectedAntar.relevantHouses.joinToString(" ")}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
 
-        // 4. Level 3: Pratyantardasha Selector & Detailed Analysis
+        // 4. Level 3: Pratyantardasha Selector & Clean Prediction
         item {
             Text(
-                text = "ഘട്ടം 3: പ്രത്യന്തരദശ തിരഞ്ഞെടുക്കുക (Pratyantardasha Drill-down)",
+                text = "പ്രത്യന്തരദശ തിരഞ്ഞെടുക്കുക",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -289,7 +322,7 @@ fun DashaScreen(report: CompleteJathakamReport) {
                         onClick = { selectedPraty = praty },
                         label = {
                             Text(
-                                "${praty.pratyantardashaLord.malayalamName.substringBefore(" ")}${if (praty.isCurrent) " ★" else ""}",
+                                "${praty.pratyantardashaLord.malayalamName.substringBefore(" ")}${if (praty.isCurrent) " ഇപ്പോൾ" else ""}",
                                 style = MaterialTheme.typography.labelLarge
                             )
                         },
@@ -311,27 +344,51 @@ fun DashaScreen(report: CompleteJathakamReport) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "പ്രത്യന്തരദശ: ${selectedPraty.pratyantardashaLord.malayalamName}",
+                            text = "പ്രത്യന്തരദശ ${selectedPraty.pratyantardashaLord.malayalamName.cleanPredictionText()}",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                         PeriodClassificationBadge(classification = selectedPraty.classification)
                     }
-                    PanchangaKeyValueRow("കാലയളവ് (Dates)", "${selectedPraty.startDateFormatted} – ${selectedPraty.endDateFormatted}")
-                    PanchangaKeyValueRow("ഗ്രഹ സംയോഗം", "${selectedPraty.mahadashaLord.malayalamName} → ${selectedPraty.antardashaLord.malayalamName} → ${selectedPraty.pratyantardashaLord.malayalamName}")
-                    PanchangaKeyValueRow("ബന്ധപ്പെട്ട ഭാവങ്ങൾ", selectedPraty.relevantHouses.joinToString(", "))
-                    PanchangaKeyValueRow("യോഗ സൂചനകൾ", selectedPraty.relevantYogas.joinToString(", "))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Text(
-                        text = selectedPraty.transitSupportMal,
+                        text = "${selectedPraty.startDateFormatted} മുതൽ ${selectedPraty.endDateFormatted} വരെ",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Text(
-                        text = selectedPraty.interpretationMal,
+                        text = selectedPraty.interpretationMal.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyLarge
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showPratyTechDetails = !showPratyTechDetails }
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showPratyTechDetails) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showPratyTechDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Pratyantardasha Technical Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showPratyTechDetails) {
+                        Text(
+                            text = "ബന്ധപ്പെട്ട ഭാവങ്ങൾ ${selectedPraty.relevantHouses.joinToString(" ")} യോഗ സൂചനകൾ ${selectedPraty.relevantYogas.joinToString(" ") { it.cleanPredictionText() }}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

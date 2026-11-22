@@ -73,6 +73,8 @@ fun MoreMenuGridView(
     )
 
     val items = listOf(
+        MenuCardSpec(MoreSubScreen.ASTRA_PREMIUM_CHECKOUT, "₹99 സമ്പൂർണ്ണ 14-അദ്ധ്യായ കേരള മലയാളം PDF + ഇമെയിൽ ഡെലിവറി", Icons.Default.WorkspacePremium),
+        MenuCardSpec(MoreSubScreen.MY_REPORTS, "വാങ്ങിയ എല്ലാ PDF റിപ്പോർട്ടുകളും ഡൗൺലോഡ് & ഇമെയിൽ സ്റ്റാറ്റസും", Icons.Default.FolderShared),
         MenuCardSpec(MoreSubScreen.PANCHANGA, "വാരം, തിഥി, നക്ഷത്രം, യോഗം, കരണം, ഉദയാസ്തമയം", Icons.Default.WbSunny),
         MenuCardSpec(MoreSubScreen.KARANA, "11 പഞ്ചാംഗ കരണങ്ങളും സിംഹകരണ വിശദീകരണവും", Icons.Default.Calculate),
         MenuCardSpec(MoreSubScreen.YOGAS_DOSHAS, "രാജയോഗങ്ങൾ, ധനയോഗങ്ങൾ, പഞ്ചമഹാപുരുഷ യോഗം & ദോഷങ്ങൾ", Icons.Default.Stars),
@@ -327,19 +329,33 @@ fun YogasAndDoshasFullView(
     report: CompleteJathakamReport,
     onBack: () -> Unit
 ) {
+    var showTechDetails by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize()) {
-        MoreScreenHeader("ജാതകത്തിലെ യോഗങ്ങളും ദോഷവിചിന്തനവും", onBack)
+        MoreScreenHeader("ജാതകത്തിലെ യോഗങ്ങളും ഫലങ്ങളും", onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("yogas_screen_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Text(
-                    text = "നിങ്ങളുടെ ഗ്രഹനിലയിൽ യഥാർത്ഥത്തിൽ രൂപപ്പെട്ടിട്ടുള്ള യോഗങ്ങളും ദോഷസൂചനകളും മാത്രമാണ് ഇവിടെ പ്രദർശിപ്പിക്കുന്നത് (${report.yogasAndDoshas.size} യോഗങ്ങൾ കണ്ടെത്തി):",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "നിങ്ങളുടെ ജാതകത്തിലെ പ്രധാന യോഗങ്ങളും ഫലങ്ങളും",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showTechDetails = !showTechDetails }) {
+                        Text(
+                            text = if (showTechDetails) "സാങ്കേതിക വിവരങ്ങൾ മറയ്ക്കുക" else "സാങ്കേതിക വിവരങ്ങൾ",
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
             items(report.yogasAndDoshas) { yoga ->
                 Card(
@@ -348,51 +364,29 @@ fun YogasAndDoshasFullView(
                     modifier = Modifier.fillMaxWidth().testTag("yoga_card_${yoga.id}")
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = yoga.nameMalayalam,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "${yoga.categoryMal} • ബലം: ${yoga.strengthClass.malayalam}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        PanchangaKeyValueRow("ഉൾപ്പെട്ട ഗ്രഹങ്ങൾ", yoga.planetsInvolved.joinToString(", ") { it.malayalamName })
-                        PanchangaKeyValueRow("ഉൾപ്പെട്ട ഭാവങ്ങൾ & രാശികൾ", "ഭാവം: ${yoga.housesInvolved.joinToString(", ")} • രാശി: ${yoga.signsInvolved.joinToString(", ") { it.malayalamName }}")
                         Text(
-                            text = "• വ്യവസ്ഥ (Condition Satisfied): ${yoga.conditionsSatisfiedMal}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = yoga.detailedMalayalamExplanation,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                        Text(
-                            text = "• അനുകൂല ഫലങ്ങൾ: ${yoga.positiveIndicationsMal}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "• ശ്രദ്ധിക്കേണ്ടവ / രൂപാന്തരീകരണം: ${yoga.modificationOrCancellationMal} ${yoga.challengingIndicationsMal}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "• ദശാ സജീവത & ഗോചര ബന്ധം: ${yoga.dashaActivationMal} ${yoga.transitRelevanceMal}",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = yoga.nameMalayalam.cleanPredictionText(),
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        Text(
+                            text = yoga.detailedMalayalamExplanation.cleanPredictionText(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = yoga.positiveIndicationsMal.cleanPredictionText(),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (showTechDetails) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                            PanchangaKeyValueRow("ഉൾപ്പെട്ട ഗ്രഹങ്ങൾ", yoga.planetsInvolved.joinToString(" ") { it.malayalamName })
+                            PanchangaKeyValueRow("ഉൾപ്പെട്ട ഭാവങ്ങൾ", yoga.housesInvolved.joinToString(" "))
+                            Text(
+                                text = yoga.conditionsSatisfiedMal.cleanPredictionText(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -406,8 +400,9 @@ fun TransitGocharaFullView(
     onBack: () -> Unit
 ) {
     val tr = report.transitReport
+    var showTechDetails by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize()) {
-        MoreScreenHeader("ഗോചര ഫലം — വ്യാഴം, ശനി & നവഗ്രഹങ്ങൾ", onBack)
+        MoreScreenHeader("ഗോചര ഫലങ്ങൾ", onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("transit_screen_list"),
             contentPadding = PaddingValues(16.dp),
@@ -420,17 +415,29 @@ fun TransitGocharaFullView(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "ദശാ + ഗോചര സംയോജിത വിശകലനം (${tr.calculationDateFormatted})",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(text = tr.dashaTransitCombinedMal, style = MaterialTheme.typography.bodyLarge)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "ഇപ്പോഴത്തെ ഗ്രഹസഞ്ചാര ഫലം",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(onClick = { showTechDetails = !showTechDetails }) {
+                                Text(
+                                    text = if (showTechDetails) "സാങ്കേതിക വിവരങ്ങൾ മറയ്ക്കുക" else "സാങ്കേതിക വിവരങ്ങൾ",
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                        Text(text = tr.dashaTransitCombinedMal.cleanPredictionText(), style = MaterialTheme.typography.bodyLarge)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                        Text(text = tr.jupiterTransitDetailedMal, style = MaterialTheme.typography.bodyLarge)
+                        Text(text = tr.jupiterTransitDetailedMal.cleanPredictionText(), style = MaterialTheme.typography.bodyLarge)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                        Text(text = tr.saturnTransitDetailedMal, style = MaterialTheme.typography.bodyLarge)
+                        Text(text = tr.saturnTransitDetailedMal.cleanPredictionText(), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -448,18 +455,21 @@ fun TransitGocharaFullView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${item.planet.malayalamName} → ${item.transitRashi.malayalamName}",
+                                text = item.planet.malayalamName,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
                             PeriodClassificationBadge(classification = item.classification)
                         }
-                        Text(
-                            text = "ചന്ദ്രനാൽ ${item.houseFromMoon}-ാം ഭാവം • ലഗ്നാൽ ${item.houseFromLagna}-ാം ഭാവം • ${item.transitNakshatra.malayalamName} (പാദം ${item.transitPada})",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Text(text = item.effectMalayalam, style = MaterialTheme.typography.bodyMedium)
+                        Text(text = item.effectMalayalam.cleanPredictionText(), style = MaterialTheme.typography.bodyMedium)
+                        if (showTechDetails) {
+                            Text(
+                                text = "${item.transitRashi.malayalamName} രാശി ചന്ദ്രനാൽ ${item.houseFromMoon} ഭാവം ലഗ്നാൽ ${item.houseFromLagna} ഭാവം ${item.transitNakshatra.malayalamName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -480,8 +490,9 @@ fun CompatibilityPoruthamView(
     var pYear by remember(partnerBirthData) { mutableStateOf(partnerBirthData.year.toString()) }
     var pMonth by remember(partnerBirthData) { mutableStateOf(partnerBirthData.month.toString()) }
     var pDay by remember(partnerBirthData) { mutableStateOf(partnerBirthData.day.toString()) }
-    var pHour by remember(partnerBirthData) { mutableStateOf(partnerBirthData.hour.toString()) }
-    var pMin by remember(partnerBirthData) { mutableStateOf(partnerBirthData.minute.toString()) }
+    var pHour12 by remember(partnerBirthData) { mutableStateOf(partnerBirthData.hour12.toString()) }
+    var pMin by remember(partnerBirthData) { mutableStateOf(String.format(Locale.US, "%02d", partnerBirthData.minute)) }
+    var pIsPm by remember(partnerBirthData) { mutableStateOf(partnerBirthData.isPm) }
     var locQuery by remember { mutableStateOf("") }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -505,7 +516,7 @@ fun CompatibilityPoruthamView(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "ഒന്നാം ജാതകം: ${person1BirthData.name} (${person1BirthData.placeNameMalayalam})",
+                            text = "ഒന്നാം ജാതകം: ${person1BirthData.name} • ${person1BirthData.formattedDate} (${person1BirthData.formattedTimeAmPm}) • ${person1BirthData.placeNameMalayalam}",
                             style = MaterialTheme.typography.bodyMedium
                         )
                         OutlinedTextField(
@@ -513,20 +524,53 @@ fun CompatibilityPoruthamView(
                             onValueChange = { partnerName = it },
                             label = { Text("പങ്കാളിയുടെ പേര് (Partner Name)") },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = pDay, onValueChange = { pDay = it }, label = { Text("DD") }, singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(value = pMonth, onValueChange = { pMonth = it }, label = { Text("MM") }, singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(value = pYear, onValueChange = { pYear = it }, label = { Text("YYYY") }, singleLine = true, modifier = Modifier.weight(1.3f))
-                            OutlinedTextField(value = pHour, onValueChange = { pHour = it }, label = { Text("HH") }, singleLine = true, modifier = Modifier.weight(1f))
-                            OutlinedTextField(value = pMin, onValueChange = { pMin = it }, label = { Text("Min") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = pDay, onValueChange = { pDay = it.filter { c -> c.isDigit() }.take(2) }, label = { Text("തീയതി (DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = pMonth, onValueChange = { pMonth = it.filter { c -> c.isDigit() }.take(2) }, label = { Text("മാസം (MM)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = pYear, onValueChange = { pYear = it.filter { c -> c.isDigit() }.take(4) }, label = { Text("വർഷം (YYYY)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1.2f))
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = pHour12,
+                                onValueChange = { pHour12 = it.filter { c -> c.isDigit() }.take(2) },
+                                label = { Text("മണിക്കൂർ (1-12)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = pMin,
+                                onValueChange = { pMin = it.filter { c -> c.isDigit() }.take(2) },
+                                label = { Text("മിനിറ്റ് (00-59)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilterChip(
+                                selected = !pIsPm,
+                                onClick = { pIsPm = false },
+                                label = { Text("AM", fontWeight = FontWeight.Bold) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                            FilterChip(
+                                selected = pIsPm,
+                                onClick = { pIsPm = true },
+                                label = { Text("PM", fontWeight = FontWeight.Bold) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
                         }
                         OutlinedTextField(
                             value = locQuery,
                             onValueChange = { locQuery = it },
                             label = { Text("പങ്കാളിയുടെ ജനന സ്ഥലം (${partnerBirthData.placeNameMalayalam})") },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (locQuery.isNotBlank()) {
@@ -541,20 +585,23 @@ fun CompatibilityPoruthamView(
                         }
                         Button(
                             onClick = {
+                                val rawH = pHour12.toIntOrNull() ?: 10
+                                val h24 = if (rawH in 1..12) BirthData.to24Hour(rawH, pIsPm) else rawH.coerceIn(0, 23)
                                 onUpdatePartnerBirthData(
                                     partnerBirthData.copy(
                                         name = partnerName.ifBlank { "പങ്കാളി" },
                                         year = pYear.toIntOrNull() ?: 1998,
                                         month = pMonth.toIntOrNull() ?: 8,
                                         day = pDay.toIntOrNull() ?: 22,
-                                        hour = pHour.toIntOrNull() ?: 10,
+                                        hour = h24,
                                         minute = pMin.toIntOrNull() ?: 15
                                     )
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth().testTag("check_porutham_button")
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("check_porutham_button")
                         ) {
-                            Text("പൊരുത്തം പരിശോധിക്കുക (Analyze Compatibility)")
+                            Text("പൊരുത്തം പരിശോധിക്കുക (Analyze Compatibility)", fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,11 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +19,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,14 +27,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.engine.AstronomicalEphemerisEngine
 import com.example.model.CompleteJathakamReport
+import com.example.model.cleanPredictionText
 import com.example.ui.components.KeralaRashiChakraView
 import com.example.ui.components.PeriodClassificationBadge
 import com.example.ui.components.YinYangBalanceMedallion
-import com.example.util.JathakamPdfGenerator
 import com.example.viewmodel.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(
@@ -130,25 +123,96 @@ fun HomeScreen(
                             }
                         }
 
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = "${report.birthData.name} • ${report.birthData.placeNameMalayalam} (${report.birthData.districtMalayalam})",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "📅 ${report.birthData.formattedDate} • 🕒 ${report.birthData.formattedTimeWithMalayalamPeriod}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFFFFD166),
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "ലഗ്നം: ${report.lagnaRashi.malayalamName} • കൂറ്: ${report.chandraRashi.malayalamName} • നക്ഷത്രം: ${report.janmaNakshatra.malayalamName} (പാദം ${report.janmaPada})",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color(0xFFFFE39F)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME} • സ്വകാര്യതാ സംരക്ഷിതം",
+                                text = "${AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME} • അയനാംശം: ${report.validationSummary.ayanamsaUsedDegrees}",
                                 fontSize = 11.sp,
                                 color = Color(0xFFB8C7E0)
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1b. Premium ₹99 Full Horoscope PDF & My Reports Card
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "പൂർണ്ണ ജാതക റിപ്പോർട്ട് (14-Section PDF)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "രാശി & നവാംശക ചാർട്ട്, 12 ഭാവം, ദശ, PSC/KAS & ഇമെയിൽ ഡെലിവറി",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "₹99",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onNavigateMoreSub(MoreSubScreen.ASTRA_PREMIUM_CHECKOUT) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("home_btn_premium_99")
+                        ) {
+                            Text("₹99 റിപ്പോർട്ട് നേടുക", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = { onNavigateMoreSub(MoreSubScreen.MY_REPORTS) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("home_btn_my_reports")
+                        ) {
+                            Text("എന്റെ റിപ്പോർട്ടുകൾ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -176,7 +240,7 @@ fun HomeScreen(
                 QuickAction("btn_my_jathakam", "എന്റെ ജാതകം", "Birth & Chart", Icons.Default.AutoAwesome) {
                     onNavigateJathakamSub(JathakamSubTab.BIRTH_DETAILS)
                 },
-                QuickAction("btn_detailed_pred", "വിശദമായ ഫലം", "Predictions", Icons.Default.MenuBook) {
+                QuickAction("btn_detailed_pred", "വിശദമായ ഫലം", "Predictions", Icons.AutoMirrored.Filled.MenuBook) {
                     onNavigatePredictionSub(PredictionSubTab.CAREER_GOVT_PSC)
                 },
                 QuickAction("btn_dasha", "ദശ", "Vimshottari", Icons.Default.Timeline) {
@@ -262,11 +326,6 @@ fun HomeScreen(
             }
         }
 
-        // 2B. Direct APK & Full HD Logo Cloud Upload Link Generator (litter.catbox.moe)
-        item {
-            CloudDirectDownloadLinkCard()
-        }
-
         // 3. Today's / Active Panchanga Summary Card (Tithi, Nakshatra, Karana, Vara, Yoga)
         item {
             val p = report.panchanga
@@ -316,7 +375,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "നിലവിലെ ദശാകാലം (Current Dasha)",
+                            text = "ഇപ്പോഴത്തെ ദശാകാലവും ഫലവും",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -325,19 +384,14 @@ fun HomeScreen(
                     }
 
                     Text(
-                        text = "• മഹാദശ: ${report.currentMahadasha.lord.malayalamName} (${report.currentMahadasha.startDateFormatted} – ${report.currentMahadasha.endDateFormatted})",
+                        text = "മഹാദശ ${report.currentMahadasha.lord.malayalamName.cleanPredictionText()}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "• അപഹാരം (Antardasha): ${report.currentAntardasha.antardashaLord.malayalamName} (${report.currentAntardasha.startDateFormatted} – ${report.currentAntardasha.endDateFormatted})",
+                        text = "അപഹാരം ${report.currentAntardasha.antardashaLord.malayalamName.cleanPredictionText()}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "• പ്രത്യന്തരദശ (Pratyantardasha): ${report.currentPratyantardasha.pratyantardashaLord.malayalamName} (${report.currentPratyantardasha.startDateFormatted} – ${report.currentPratyantardasha.endDateFormatted})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     LinearProgressIndicator(
                         progress = { report.currentMahadasha.elapsedPercentage / 100f },
@@ -345,9 +399,8 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = report.currentAntardasha.careerAndPscMal,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = report.currentAntardasha.careerAndPscMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
                     )
                 }
             }
@@ -362,7 +415,7 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "കേരള ശൈലി രാശിചക്രം (D1 Rashi Chakra)",
+                        text = "കേരള ശൈലി രാശിചക്രം",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -370,7 +423,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     KeralaRashiChakraView(
                         chartTitleMalayalam = "രാശിചക്രം",
-                        chartSubtitleMalayalam = "${report.janmaNakshatra.malayalamName} • ${report.chandraRashi.malayalamName}",
+                        chartSubtitleMalayalam = "${report.janmaNakshatra.malayalamName} ${report.chandraRashi.malayalamName}",
                         lagnaRashi = report.lagnaRashi,
                         planetSigns = report.planets.associate { it.planet to it.rashi }
                     )
@@ -387,23 +440,23 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "പ്രധാന ഗോചരവും ഇന്നത്തെ ഫലസൂചനയും",
+                        text = "ഇന്നത്തെ ഫലവും പ്രധാന സമയസൂചനയും",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = report.periodicHoroscope.dailyMal,
-                        style = MaterialTheme.typography.bodyMedium
+                        text = report.periodicHoroscope.dailyMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Text(
-                        text = report.transitReport.jupiterTransitDetailedMal,
+                        text = report.transitReport.jupiterTransitDetailedMal.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = report.transitReport.saturnTransitDetailedMal,
+                        text = report.transitReport.saturnTransitDetailedMal.cleanPredictionText(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -415,262 +468,29 @@ fun HomeScreen(
 
 @Composable
 fun PanchangaKeyValueRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f)
-        )
-    }
-}
-
-@Composable
-fun CloudDirectDownloadLinkCard(
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var isUploadingApk by remember { mutableStateOf(false) }
-    var isUploadingLogo by remember { mutableStateOf(false) }
-    var apkLink by remember { mutableStateOf<String?>(null) }
-    var logoLink by remember { mutableStateOf<String?>(null) }
-    var statusNote by remember { mutableStateOf<String?>(null) }
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-            .testTag("cloud_download_link_card")
+    Surface(
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudUpload,
-                    contentDescription = "Cloud Download Link Generator",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "APK & Full HD ലോഗോ ഡൗൺലോഡ് ലിങ്ക് (litter.catbox.moe)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "ഒറ്റ ക്ലിക്കിൽ litter.catbox.moe വഴി നേരിട്ട് ഡൗൺലോഡ് ചെയ്യാനുള്ള ലിങ്ക് തയ്യാറാക്കുക",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        if (!isUploadingApk) {
-                            isUploadingApk = true
-                            statusNote = "APK ഫയൽ litter.catbox.moe-ലേക്ക് അപ്‌ലോഡ് ചെയ്യുന്നു... (10–25 സെക്കൻഡ് കാത്തിരിക്കുക)"
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    val apkFile = JathakamPdfGenerator.exportInstalledApkFile(context)
-                                    JathakamPdfGenerator.uploadFileToCloudLink(
-                                        file = apkFile,
-                                        uploadFileName = "Astra_Astrology_Malayalam.apk",
-                                        mimeType = "application/vnd.android.package-archive"
-                                    )
-                                }
-                                isUploadingApk = false
-                                result.onSuccess { url ->
-                                    apkLink = url
-                                    statusNote = "APK ഡൗൺലോഡ് ലിങ്ക് തയ്യാറായി!"
-                                }.onFailure { err ->
-                                    statusNote = "അപ്‌ലോഡ് തടസ്സം: ${err.localizedMessage ?: "വീണ്ടും ശ്രമിക്കുക"}"
-                                }
-                            }
-                        }
-                    },
-                    enabled = !isUploadingApk,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("btn_upload_apk_litterbox")
-                ) {
-                    if (isUploadingApk) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Uploading...", fontSize = 12.sp)
-                    } else {
-                        Icon(Icons.Default.Android, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("APK ലിങ്ക് എടുക്കുക", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        if (!isUploadingLogo) {
-                            isUploadingLogo = true
-                            statusNote = "Full HD ലോഗോ litter.catbox.moe-ലേക്ക് അപ്‌ലോഡ് ചെയ്യുന്നു..."
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    val logoFile = JathakamPdfGenerator.generateFullHdLogoFile(context)
-                                    JathakamPdfGenerator.uploadFileToCloudLink(
-                                        file = logoFile,
-                                        uploadFileName = "Astra_Astrology_Malayalam_Logo_FullHD.png",
-                                        mimeType = "image/png"
-                                    )
-                                }
-                                isUploadingLogo = false
-                                result.onSuccess { url ->
-                                    logoLink = url
-                                    statusNote = "Full HD ലോഗോ ഡൗൺലോഡ് ലിങ്ക് തയ്യാറായി!"
-                                }.onFailure { err ->
-                                    statusNote = "അപ്‌ലോഡ് തടസ്സം: ${err.localizedMessage ?: "വീണ്ടും ശ്രമിക്കുക"}"
-                                }
-                            }
-                        }
-                    },
-                    enabled = !isUploadingLogo,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("btn_upload_logo_litterbox")
-                ) {
-                    if (isUploadingLogo) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Uploading...", fontSize = 12.sp)
-                    } else {
-                        Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("HD ലോഗോ ലിങ്ക്", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            if (statusNote != null) {
-                Text(
-                    text = statusNote!!,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            if (apkLink != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "DIRECT APK LINK (72 മണിക്കൂർ സജീവം):",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold
-                            )
-                            SelectionContainer {
-                                Text(
-                                    text = apkLink!!,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        TextButton(
-                            onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cm?.setPrimaryClip(ClipData.newPlainText("APK Download Link", apkLink!!))
-                                statusNote = "APK ലിങ്ക് കോപ്പി ചെയ്തു: $apkLink"
-                            }
-                        ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy APK Link", modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy")
-                        }
-                    }
-                }
-            }
-
-            if (logoLink != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "FULL HD LOGO LINK (2048×2048 PNG):",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold
-                            )
-                            SelectionContainer {
-                                Text(
-                                    text = logoLink!!,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        TextButton(
-                            onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cm?.setPrimaryClip(ClipData.newPlainText("Logo Download Link", logoLink!!))
-                                statusNote = "ലോഗോ ലിങ്ക് കോപ്പി ചെയ്തു: $logoLink"
-                            }
-                        ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy Logo Link", modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy")
-                        }
-                    }
-                }
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

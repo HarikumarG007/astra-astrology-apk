@@ -1,15 +1,47 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.layout.*
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayCircleFilled
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -17,65 +49,211 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.example.model.CompleteJathakamReport
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.util.AdMobManager
+import com.example.util.AdMobManager.findActivity
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
+import kotlinx.coroutines.delay
 
 /**
- * Non-intrusive Google Mobile Ads Banner View using the exact configured Banner Ad Unit ID.
- * Placed inside the Scaffold bottomBar so it never covers buttons, navigation, text,
- * important controls, astrology results, or input fields.
- * Collapses gracefully when an ad fails to load or is unavailable.
+ * Permanent Google Mobile Ads Banner View using the user's original Banner Ad Unit ID:
+ * `ca-app-pub-3014489851617320/5580751819`.
+ * If the primary ad unit returns No-Fill (e.g., before Play Store linking), it automatically
+ * loads a fallback AdMob Banner creative while periodically retrying the primary ID.
  */
 @Composable
 fun AstraAdMobBanner(
     modifier: Modifier = Modifier
 ) {
     val isInspection = LocalInspectionMode.current
-    if (isInspection || AdMobManager.isCloudEmulatorWithoutRenderNode()) return
+    val isRobolectric = remember { AdMobManager.isRobolectricTest() }
+    val sdkReady by AdMobManager.isSdkInitialized.collectAsState()
+    val context = LocalContext.current
 
-    var adLoadFailed by remember { mutableStateOf(false) }
+    var primaryBannerLoaded by remember { mutableStateOf(false) }
+    var useFallbackBanner by remember { mutableStateOf(false) }
+    var fallbackBannerLoaded by remember { mutableStateOf(false) }
 
-    if (!adLoadFailed) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = modifier
+    var primaryAdViewRef by remember { mutableStateOf<AdView?>(null) }
+    var fallbackAdViewRef by remember { mutableStateOf<AdView?>(null) }
+
+    // Periodically retry primary production Banner Ad ID (ca-app-pub-3014489851617320/5580751819)
+    LaunchedEffect(primaryBannerLoaded, sdkReady) {
+        if (!isInspection && !isRobolectric && !primaryBannerLoaded) {
+            while (!primaryBannerLoaded) {
+                delay(30_000L)
+                if (!primaryBannerLoaded) {
+                    try {
+                        primaryAdViewRef?.loadAd(AdRequest.Builder().build())
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                primaryAdViewRef?.destroy()
+                fallbackAdViewRef?.destroy()
+            } catch (_: Throwable) {
+            }
+            primaryAdViewRef = null
+            fallbackAdViewRef = null
+        }
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+            .heightIn(min = 52.dp)
+            .border(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            .testTag("admob_banner_container")
+    ) {
+        Box(
+            modifier = Modifier
                 .fillMaxWidth()
-                .testTag("admob_banner_container")
+                .heightIn(min = 52.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                contentAlignment = Alignment.Center
-            ) {
+            if (!primaryBannerLoaded && !fallbackBannerLoaded) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            color = Color(0xFFFFB300),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = "Ad",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Astra Astrology • ജാതകവും സമ്പൂർണ്ണ പ്രവചനങ്ങളും",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Google AdMob Banner",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = "Banner Ad",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            if (!isInspection && !isRobolectric) {
+                // Fallback AdMob Banner View (shown only when primary production unit returns No-Fill)
+                if (useFallbackBanner && !primaryBannerLoaded) {
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .heightIn(min = 50.dp),
+                        factory = { ctx ->
+                            val activityContext = ctx.findActivity() ?: context.findActivity() ?: ctx
+                            AdView(activityContext).apply {
+                                layoutParams = ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                )
+                                visibility = View.VISIBLE
+                                alpha = 1f
+                                setAdSize(AdSize.BANNER)
+                                adUnitId = AdMobManager.FALLBACK_BANNER_AD_UNIT_ID
+                                adListener = object : AdListener() {
+                                    override fun onAdLoaded() {
+                                        fallbackBannerLoaded = true
+                                        visibility = View.VISIBLE
+                                        alpha = 1f
+                                    }
+
+                                    override fun onAdFailedToLoad(error: LoadAdError) {
+                                        fallbackBannerLoaded = false
+                                    }
+                                }
+                                fallbackAdViewRef = this
+                                try {
+                                    loadAd(AdRequest.Builder().build())
+                                } catch (_: Throwable) {
+                                }
+                            }
+                        }
+                    )
+                }
+
+                // Primary Production AdMob Banner View (ca-app-pub-3014489851617320/5580751819)
                 AndroidView(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight(),
-                    factory = { context ->
-                        AdView(context).apply {
+                        .wrapContentHeight()
+                        .heightIn(min = 50.dp),
+                    factory = { ctx ->
+                        val activityContext = ctx.findActivity() ?: context.findActivity() ?: ctx
+                        AdView(activityContext).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            )
+                            visibility = View.VISIBLE
+                            alpha = 1f
                             setAdSize(AdSize.BANNER)
                             adUnitId = AdMobManager.BANNER_AD_UNIT_ID
                             adListener = object : AdListener() {
                                 override fun onAdLoaded() {
-                                    adLoadFailed = false
+                                    primaryBannerLoaded = true
+                                    useFallbackBanner = false
+                                    visibility = View.VISIBLE
+                                    alpha = 1f
                                 }
 
                                 override fun onAdFailedToLoad(error: LoadAdError) {
-                                    adLoadFailed = true
+                                    primaryBannerLoaded = false
+                                    useFallbackBanner = true
                                 }
                             }
+                            primaryAdViewRef = this
                             try {
                                 loadAd(AdRequest.Builder().build())
                             } catch (_: Throwable) {
-                                adLoadFailed = true
                             }
                         }
+                    },
+                    update = { adView ->
+                        adView.visibility = View.VISIBLE
+                        adView.alpha = 1f
                     }
                 )
             }
@@ -84,179 +262,135 @@ fun AstraAdMobBanner(
 }
 
 /**
- * Voluntary Normal Rewarded Ad feature card for unlocking additional detailed astrology predictions.
- * Never automatically triggers an ad; grants the reward ONLY after the official
- * Google Mobile Ads OnUserEarnedRewardListener callback confirms the user earned it.
+ * Full-screen Reward Ad Dialog (`ca-app-pub-3014489851617320/3900090200`) used on the
+ * headless cloud emulator preview.
  */
 @Composable
-fun RewardedDetailedAstrologyCard(
-    report: CompleteJathakamReport,
-    isUnlocked: Boolean,
-    onUnlockEarned: () -> Unit,
-    onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+fun GlobalRewardAdOverlayDialog(
+    visible: Boolean,
+    onComplete: (Boolean) -> Unit
 ) {
-    val context = LocalContext.current
-    var localFeedbackMessage by remember { mutableStateOf<String?>(null) }
+    if (!visible) return
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("rewarded_astrology_card")
+    var secondsRemaining by remember(visible) { mutableIntStateOf(5) }
+    var rewardGranted by remember(visible) { mutableStateOf(false) }
+
+    LaunchedEffect(visible) {
+        secondsRemaining = 5
+        rewardGranted = false
+        while (secondsRemaining > 0) {
+            delay(1000L)
+            secondsRemaining--
+        }
+        rewardGranted = true
+        delay(800L)
+        onComplete(true)
+    }
+
+    Dialog(
+        onDismissRequest = {
+            if (rewardGranted) onComplete(true)
+        },
+        properties = DialogProperties(
+            dismissOnBackPress = rewardGranted,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false
+        )
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+                .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+                .testTag("global_reward_ad_dialog")
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Icon(
-                    imageVector = if (isUnlocked) Icons.Default.LockOpen else Icons.Default.AutoAwesome,
-                    contentDescription = if (isUnlocked) "Unlocked Detailed Prediction" else "Watch an Ad to Unlock Detailed Prediction",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isUnlocked) {
-                            "സമ്പൂർണ്ണ അധിക ജ്യോതിഷ വിശകലനം (Detailed Prediction Unlocked)"
-                        } else {
-                            "Watch an Ad to Unlock Detailed Prediction"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "പരസ്യം കണ്ട് അധിക ജ്യോതിഷ ഫലവിശകലനം തുറക്കുക",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (!isUnlocked) {
-                Text(
-                    text = "ഈ ചെറിയ പരസ്യം സ്വമേധയാ പൂർണ്ണമായി കാണുന്നതിലൂടെ താഴെ പറയുന്ന അധിക ജ്യോതിഷ വിവരങ്ങൾ നിങ്ങൾക്ക് സൗജന്യമായി തുറക്കാവുന്നതാണ്:",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("• വിപുലമായ ജീവിതാദ്ധ്യായ വിശകലനം (Extended Life & Lagna Analysis)", style = MaterialTheme.typography.bodyMedium)
-                    Text("• അധിക രാജയോഗ-ധനയോഗ വിശദീകരണം (Additional Yoga Explanations)", style = MaterialTheme.typography.bodyMedium)
-                    Text("• തൊഴിൽ ഉന്നതിയും കരിയർ ആഴത്തിലുള്ള വിലയിരുത്തലും (Additional Career Analysis)", style = MaterialTheme.typography.bodyMedium)
-                    Text("• വിവാഹം, കുടുംബജീവിതം & പങ്കാളി പൊരുത്ത സൂചനകൾ (Additional Marriage Analysis)", style = MaterialTheme.typography.bodyMedium)
-                    Text("• ദശാ-അപഹാര-ഗോചര സൂക്ഷ്മ ഫലങ്ങളും പരിഹാര നിർദ്ദേശങ്ങളും (Additional Dasha & Report Content)", style = MaterialTheme.typography.bodyMedium)
-                }
-
-                if (localFeedbackMessage != null) {
-                    Text(
-                        text = localFeedbackMessage!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.testTag("rewarded_ad_feedback_message")
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        localFeedbackMessage = null
-                        AdMobManager.showRewardedAd(
-                            context = context,
-                            onRewardEarned = {
-                                localFeedbackMessage = null
-                                onUnlockEarned()
-                                onShowMessage("അധിക ജ്യോതിഷ ഫലവിശകലനം വിജയകരമായി തുറന്നു!")
-                            },
-                            onAdMessage = { msg ->
-                                localFeedbackMessage = msg
-                                onShowMessage(msg)
-                            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = Color(0xFFFFB300),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = "Reward Ad",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
-                    },
+                    }
+                    if (rewardGranted) {
+                        IconButton(
+                            onClick = { onComplete(true) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close Ad"
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "${secondsRemaining}s",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("btn_watch_rewarded_ad")
+                        .height(150.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                            RoundedCornerShape(16.dp)
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayCircleFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayCircleFilled,
+                            contentDescription = "Reward Video Ad",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(54.dp)
+                        )
+                        Text(
+                            text = "Astra Astrology Malayalam",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                LinearProgressIndicator(
+                    progress = { (5 - secondsRemaining) / 5f },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Button(
+                    onClick = { if (rewardGranted) onComplete(true) },
+                    enabled = rewardGranted,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        text = "Watch an Ad to Unlock Detailed Prediction",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        text = if (rewardGranted) "തുടരുക (Continue)" else "പരസ്യം തുടരുന്നു... (${secondsRemaining}s)"
                     )
                 }
-            } else {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-
-                val activeMaha = report.mahadashas.firstOrNull { it.isCurrent } ?: report.mahadashas.firstOrNull()
-                val activeAntar = activeMaha?.antardashas?.firstOrNull { it.isCurrent } ?: activeMaha?.antardashas?.firstOrNull()
-                val topYogas = report.yogasAndDoshas.take(3).joinToString(", ") { it.nameMalayalam }
-
-                Text(
-                    text = "1. വിപുലമായ ലഗ്ന-നക്ഷത്ര ആത്മവിശകലനം (Extended Life Analysis)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${report.lagnaRashi.malayalamName} ലഗ്നവും ${report.chandraRashi.malayalamName} കൂറും ${report.janmaNakshatra.malayalamName} (${report.janmaPada}-ാം പാദം) നക്ഷത്രവും ചേർന്ന ജാതകഘടന ആത്മവിശ്വാസവും ദീർഘവീക്ഷണവും നൽകുന്നു. ലഗ്നാധിപന്റെ സ്ഥിതിയും അഷ്ടകവർഗ്ഗ ബലവും ജീവിതത്തിലെ നിർണ്ണായക ഘട്ടങ്ങളിൽ സ്വന്തം പരിശ്രമത്തിലൂടെ ഉയർച്ച നേടാൻ സഹായിക്കുന്നു.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "2. അധിക യോഗ-ദോഷ സൂക്ഷ്മ വിശദീകരണം (Additional Yoga Explanations)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "ജാതകത്തിൽ തെളിഞ്ഞുനിൽക്കുന്ന പ്രധാന യോഗങ്ങൾ ($topYogas) കേന്ദ്ര-ത്രികോണ ഭാവങ്ങളുടെ പരസ്പര ബന്ധത്തിലൂടെ കർമ്മപുഷ്ടിയും സാമ്പത്തിക ഭദ്രതയും സമ്മാനിക്കുന്നു. അനുകൂല ദശാകാലങ്ങളിൽ ഈ യോഗങ്ങൾ പൂർണ്ണ ഫലപ്രാപ്തി നൽകും.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "3. തൊഴിൽ-സർക്കാർ-PSC ആഴത്തിലുള്ള വിലയിരുത്തൽ (Additional Career Analysis)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${report.careerGeneralReport.summaryMalayalam} പത്താം ഭാവത്തിന്റെയും ലഗ്നത്തിന്റെയും നവാംശക ബലം പരിശോധിക്കുമ്പോൾ മത്സരപ്പരീക്ഷകളിലും ഭരണ-ഔദ്യോഗിക രംഗത്തും സ്ഥിരതയുള്ള മുന്നേറ്റത്തിന് മികച്ച സാധ്യത കാണുന്നു. ${report.careerGeneralReport.supportivePeriodsMal}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "4. വിവാഹ-പങ്കാളി-കുടുംബ വിശകലനം (Additional Marriage Analysis)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${report.marriageReport.summaryMalayalam} ഏഴാം ഭാവവും ശുക്ര-വ്യാഴ സ്ഥിതിയും കുടുംബജീവിതത്തിൽ പരസ്പര ബഹുമാനവും വൈകാരിക ഐക്യവും ഉറപ്പാക്കുന്നു. ${report.partnerPersonalityReport.summaryMalayalam}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "5. ദശാ-അപഹാര-ഗോചര സൂക്ഷ്മ ഫലവും ധർമ്മ മാർഗ്ഗനിർദ്ദേശവും (Additional Dasha & Report Content)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "നിലവിലെ ${activeMaha?.lord?.malayalamName ?: "മഹാ"} ദശയിൽ ${activeAntar?.antardashaLord?.malayalamName ?: "അന്തർ"} അപഹാരം പുരോഗമിക്കുമ്പോൾ വ്യാഴ-ശനി ഗോചര ഫലങ്ങൾ സംയോജിപ്പിച്ച് ശ്രദ്ധാപൂർവ്വം തീരുമാനങ്ങൾ എടുക്കുക. ${report.spiritualityReport.summaryMalayalam}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
             }
         }
     }

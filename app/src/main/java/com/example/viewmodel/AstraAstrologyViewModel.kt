@@ -53,6 +53,8 @@ enum class MoreSubScreen(val malayalam: String) {
     COMPATIBILITY("വിവാഹ പൊരുത്തം (Compatibility)"),
     MUHURTHAM("മുഹൂർത്തം (Muhurtham)"),
     ASTROLOGY_TOOLS("ജ്യോതിഷ ടൂളുകൾ & നിഘണ്ടു"),
+    ASTRA_PREMIUM_CHECKOUT("പൂർണ്ണ ജാതക റിപ്പോർട്ട് (₹99)"),
+    MY_REPORTS("എന്റെ റിപ്പോർട്ടുകൾ"),
     COMPLETE_REPORT_PDF("സമ്പൂർണ്ണ റിപ്പോർട്ട് & PDF"),
     SAVED_AND_PRIVACY("സ്വകാര്യത & ഡാറ്റ നിയന്ത്രണം"),
     PRIVACY_POLICY("സ്വകാര്യതാ നയം (Privacy Policy)"),
@@ -64,7 +66,7 @@ enum class MoreSubScreen(val malayalam: String) {
 data class AdminConfigState(
     val isAdminAuthenticated: Boolean = false,
     val adminEmail: String = "harikumarg004@gmail.com",
-    val isDarkYinYangTheme: Boolean = true,
+    val isDarkYinYangTheme: Boolean = false,
     val maintenanceMode: Boolean = false,
     val enableDetailedD60: Boolean = true,
     val enablePdfExport: Boolean = true,
@@ -79,11 +81,15 @@ data class AdminConfigState(
 
 class AstraAstrologyViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: HoroscopePrivacyRepository = HoroscopePrivacyRepository(
-        AstraPrivacyDatabase.getInstance(application).savedHoroscopeDao()
-    )
+    private val repository: HoroscopePrivacyRepository by lazy {
+        HoroscopePrivacyRepository(
+            AstraPrivacyDatabase.getInstance(application).savedHoroscopeDao()
+        )
+    }
 
-    val savedHoroscopes: StateFlow<List<SavedHoroscopeEntity>> = repository.savedHoroscopes
+    val savedHoroscopes: StateFlow<List<SavedHoroscopeEntity>> = flow {
+        emitAll(repository.savedHoroscopes)
+    }.flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _currentTab = MutableStateFlow(MainNavTab.HOME)

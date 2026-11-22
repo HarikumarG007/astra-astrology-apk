@@ -28,6 +28,7 @@ import com.example.data.KeralaLocationDatabase
 import com.example.engine.AstronomicalEphemerisEngine
 import com.example.model.*
 import com.example.ui.components.KeralaRashiChakraView
+import com.example.util.AdMobManager
 import com.example.viewmodel.JathakamSubTab
 import java.util.Locale
 
@@ -40,7 +41,11 @@ fun JathakamScreen(
     onSelectSubTab: (JathakamSubTab) -> Unit,
     onSelectKeralaLocation: (KeralaLocation) -> Unit,
     onCalculateJathakam: (BirthData, Boolean) -> Unit,
-    onRequestSaveHoroscope: () -> Unit
+    onRequestSaveHoroscope: () -> Unit,
+    rewardedAdEnabled: Boolean = true,
+    isRewardedUnlocked: Boolean = false,
+    onUnlockRewarded: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         // Horizontal Sub-navigation bar for Jathakam
@@ -65,12 +70,23 @@ fun JathakamScreen(
         when (selectedSubTab) {
             JathakamSubTab.BIRTH_DETAILS -> BirthDetailsInputSection(
                 initialBirthData = birthData,
+                report = report,
                 validationError = validationError,
+                rewardedAdEnabled = rewardedAdEnabled,
+                isRewardedUnlocked = isRewardedUnlocked,
                 onSelectKeralaLocation = onSelectKeralaLocation,
                 onCalculate = { updated -> onCalculateJathakam(updated, true) },
-                onRequestSave = onRequestSaveHoroscope
+                onRequestSave = onRequestSaveHoroscope,
+                onUnlockRewarded = onUnlockRewarded,
+                onShowMessage = onShowMessage
             )
-            JathakamSubTab.RASHI_LAGNA -> RashiAndLagnaSection(report = report)
+            JathakamSubTab.RASHI_LAGNA -> RashiAndLagnaSection(
+                report = report,
+                rewardedAdEnabled = rewardedAdEnabled,
+                isRewardedUnlocked = isRewardedUnlocked,
+                onUnlockRewarded = onUnlockRewarded,
+                onShowMessage = onShowMessage
+            )
             JathakamSubTab.NAKSHATRA -> NakshatraDetailsSection(report = report)
             JathakamSubTab.PLANETS -> PlanetaryPositionsSection(report = report)
             JathakamSubTab.BHAVA -> BhavaAnalysisSection(report = report)
@@ -82,10 +98,15 @@ fun JathakamScreen(
 @Composable
 private fun BirthDetailsInputSection(
     initialBirthData: BirthData,
+    report: CompleteJathakamReport,
     validationError: String?,
+    rewardedAdEnabled: Boolean,
+    isRewardedUnlocked: Boolean,
     onSelectKeralaLocation: (KeralaLocation) -> Unit,
     onCalculate: (BirthData) -> Unit,
-    onRequestSave: () -> Unit
+    onRequestSave: () -> Unit,
+    onUnlockRewarded: () -> Unit,
+    onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     var name by remember(initialBirthData) { mutableStateOf(initialBirthData.name) }
@@ -93,9 +114,10 @@ private fun BirthDetailsInputSection(
     var yearStr by remember(initialBirthData) { mutableStateOf(initialBirthData.year.toString()) }
     var monthStr by remember(initialBirthData) { mutableStateOf(initialBirthData.month.toString()) }
     var dayStr by remember(initialBirthData) { mutableStateOf(initialBirthData.day.toString()) }
-    var hourStr by remember(initialBirthData) { mutableStateOf(initialBirthData.hour.toString()) }
-    var minuteStr by remember(initialBirthData) { mutableStateOf(initialBirthData.minute.toString()) }
+    var hourStr by remember(initialBirthData) { mutableStateOf(initialBirthData.hour12.toString()) }
+    var minuteStr by remember(initialBirthData) { mutableStateOf(String.format(Locale.US, "%02d", initialBirthData.minute)) }
     var secondStr by remember(initialBirthData) { mutableStateOf(initialBirthData.second.toString()) }
+    var isPm by remember(initialBirthData) { mutableStateOf(initialBirthData.isPm) }
 
     var placeMal by remember(initialBirthData) { mutableStateOf(initialBirthData.placeNameMalayalam) }
     var placeEng by remember(initialBirthData) { mutableStateOf(initialBirthData.placeNameEnglish) }
@@ -113,6 +135,25 @@ private fun BirthDetailsInputSection(
         KeralaLocationDatabase.searchLocations(locationSearchQuery, selectedDistrictFilter)
     }
 
+    fun resolve24Hour(): Int {
+        val raw = hourStr.toIntOrNull() ?: return -1
+        return when {
+            raw in 1..12 -> BirthData.to24Hour(raw, isPm)
+            raw in 0..23 -> raw
+            else -> -1
+        }
+    }
+
+    val displayHour12 = (hourStr.toIntOrNull() ?: 9).let {
+        when {
+            it == 0 -> 12
+            it > 12 -> it - 12
+            else -> it
+        }
+    }
+    val displayMin = (minuteStr.toIntOrNull() ?: 30).coerceIn(0, 59)
+    val displayAmPm = if (isPm) "PM (വൈകുന്നേരം / ഉച്ചയ്ക്ക്)" else "AM (രാവിലെ / പുലർച്ചെ)"
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("birth_details_form"),
         contentPadding = PaddingValues(16.dp),
@@ -121,21 +162,76 @@ private fun BirthDetailsInputSection(
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "ജനന വിവരങ്ങൾ നൽകുക (Enter Birth Details)",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "സ്വകാര്യതാ ഉറപ്പ്: നിങ്ങളുടെ ജനന വിവരങ്ങൾ നിലവിലെ കണക്കുകൂട്ടലിന് മാത്രമായി ഉപയോഗിക്കുന്നു; നിങ്ങളുടെ അനുമതിയില്ലാതെ സ്വയമേവ സംരക്ഷിക്കുന്നതല്ല.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ജനന വിവരങ്ങൾ (Birth Details)",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Mobile-friendly Active Summary Pill showing Date & 12-Hour AM/PM Time
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "തിരഞ്ഞെടുത്ത തീയതി & സമയം (AM/PM)",
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = String.format(
+                                        Locale.US,
+                                        "%02d/%02d/%04d • %02d:%02d %s",
+                                        dayStr.toIntOrNull() ?: 15,
+                                        monthStr.toIntOrNull() ?: 5,
+                                        yearStr.toIntOrNull() ?: 1996,
+                                        displayHour12,
+                                        displayMin,
+                                        if (isPm) "PM" else "AM"
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = if (isPm) "PM" else "AM",
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
 
                     if (validationError != null) {
                         Surface(
@@ -157,10 +253,11 @@ private fun BirthDetailsInputSection(
                         onValueChange = { name = it },
                         label = { Text("പേര് (Name)") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("input_birth_name")
                     )
 
-                    // Gender selector
+                    // Gender selector with full-width mobile buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -169,43 +266,35 @@ private fun BirthDetailsInputSection(
                             FilterChip(
                                 selected = (gender == g),
                                 onClick = { gender = g },
-                                label = { Text("${g.malayalam} (${g.english})") },
-                                modifier = Modifier.testTag("gender_chip_${g.name.lowercase()}")
+                                label = {
+                                    Text(
+                                        text = g.malayalam,
+                                        fontWeight = if (gender == g) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("gender_chip_${g.name.lowercase()}")
                             )
                         }
                     }
 
-                    // Date of Birth Row + Date Picker Button
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    // Section 1: Mobile-Friendly Date of Birth
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
-                            value = dayStr,
-                            onValueChange = { dayStr = it.filter { ch -> ch.isDigit() }.take(2) },
-                            label = { Text("തീയതി (DD)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("input_birth_day")
+                        Text(
+                            text = "1. ജനന തീയതി (Date of Birth)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
                         )
-                        OutlinedTextField(
-                            value = monthStr,
-                            onValueChange = { monthStr = it.filter { ch -> ch.isDigit() }.take(2) },
-                            label = { Text("മാസം (MM)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("input_birth_month")
-                        )
-                        OutlinedTextField(
-                            value = yearStr,
-                            onValueChange = { yearStr = it.filter { ch -> ch.isDigit() }.take(4) },
-                            label = { Text("വർഷം (YYYY)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1.3f).testTag("input_birth_year")
-                        )
-                        IconButton(
+                        FilledTonalButton(
                             onClick = {
                                 val y = yearStr.toIntOrNull() ?: 1996
                                 val m = (monthStr.toIntOrNull() ?: 5) - 1
@@ -218,11 +307,145 @@ private fun BirthDetailsInputSection(
                             },
                             modifier = Modifier.testTag("btn_open_date_picker")
                         ) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Pick Date", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.CalendarMonth, contentDescription = "Pick Date", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("കലണ്ടർ", fontSize = 12.5.sp)
                         }
                     }
 
-                    // Exact Birth Time Row + Time Picker Button
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = dayStr,
+                            onValueChange = { dayStr = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = { Text("തീയതി (DD)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).testTag("input_birth_day")
+                        )
+                        OutlinedTextField(
+                            value = monthStr,
+                            onValueChange = { monthStr = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = { Text("മാസം (MM)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).testTag("input_birth_month")
+                        )
+                        OutlinedTextField(
+                            value = yearStr,
+                            onValueChange = { yearStr = it.filter { ch -> ch.isDigit() }.take(4) },
+                            label = { Text("വർഷം (YYYY)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1.3f).testTag("input_birth_year")
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    // Section 2: Mobile-Friendly 12-Hour Birth Time with AM / PM
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "2. ജനന സമയം (Birth Time — AM / PM)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = displayAmPm,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                val h24 = resolve24Hour().let { if (it in 0..23) it else 9 }
+                                val min = minuteStr.toIntOrNull() ?: 30
+                                TimePickerDialog(context, { _, selH, selM ->
+                                    isPm = selH >= 12
+                                    val h12 = when {
+                                        selH == 0 -> 12
+                                        selH > 12 -> selH - 12
+                                        else -> selH
+                                    }
+                                    hourStr = h12.toString()
+                                    minuteStr = String.format(Locale.US, "%02d", selM)
+                                }, h24, min, false).show()
+                            },
+                            modifier = Modifier.testTag("btn_open_time_picker")
+                        ) {
+                            Icon(Icons.Default.AccessTime, contentDescription = "Pick Time", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("ക്ലോക്ക് (AM/PM)", fontSize = 12.5.sp)
+                        }
+                    }
+
+                    // Prominent AM / PM Mobile Selector Buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = { isPm = false },
+                            colors = if (!isPm) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("am_pm_chip_am")
+                        ) {
+                            Icon(Icons.Default.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("AM (രാവിലെ)", fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = { isPm = true },
+                            colors = if (isPm) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("am_pm_chip_pm")
+                        ) {
+                            Icon(Icons.Default.NightsStay, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("PM (വൈകുന്നേരം)", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    // Hour (1-12), Minute (00-59), Second Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -230,18 +453,32 @@ private fun BirthDetailsInputSection(
                     ) {
                         OutlinedTextField(
                             value = hourStr,
-                            onValueChange = { hourStr = it.filter { ch -> ch.isDigit() }.take(2) },
-                            label = { Text("മണിക്കൂർ (0-23)") },
+                            onValueChange = {
+                                val digits = it.filter { ch -> ch.isDigit() }.take(2)
+                                val num = digits.toIntOrNull()
+                                if (num != null && num in 13..23) {
+                                    isPm = true
+                                    hourStr = (num - 12).toString()
+                                } else if (num == 0 && digits.length == 2) {
+                                    isPm = false
+                                    hourStr = "12"
+                                } else {
+                                    hourStr = digits
+                                }
+                            },
+                            label = { Text("മണിക്കൂർ (1-12)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f).testTag("input_birth_hour")
                         )
                         OutlinedTextField(
                             value = minuteStr,
                             onValueChange = { minuteStr = it.filter { ch -> ch.isDigit() }.take(2) },
-                            label = { Text("മിനിറ്റ് (0-59)") },
+                            label = { Text("മിനിറ്റ് (00-59)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f).testTag("input_birth_minute")
                         )
                         OutlinedTextField(
@@ -250,21 +487,9 @@ private fun BirthDetailsInputSection(
                             label = { Text("സെക്കൻഡ്") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("input_birth_second")
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(0.9f).testTag("input_birth_second")
                         )
-                        IconButton(
-                            onClick = {
-                                val h = hourStr.toIntOrNull() ?: 9
-                                val min = minuteStr.toIntOrNull() ?: 30
-                                TimePickerDialog(context, { _, selH, selM ->
-                                    hourStr = selH.toString()
-                                    minuteStr = selM.toString()
-                                }, h, min, true).show()
-                            },
-                            modifier = Modifier.testTag("btn_open_time_picker")
-                        ) {
-                            Icon(Icons.Default.AccessTime, contentDescription = "Pick Time", tint = MaterialTheme.colorScheme.primary)
-                        }
                     }
                 }
             }
@@ -422,12 +647,9 @@ private fun BirthDetailsInputSection(
             }
         }
 
-        // Calculate Jathakam Button & Optional Save Button
+        // Calculate Jathakam Button & Reward Ad Trigger Section
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = {
                         val updated = BirthData(
@@ -436,7 +658,7 @@ private fun BirthDetailsInputSection(
                             year = yearStr.toIntOrNull() ?: -1,
                             month = monthStr.toIntOrNull() ?: -1,
                             day = dayStr.toIntOrNull() ?: -1,
-                            hour = hourStr.toIntOrNull() ?: -1,
+                            hour = resolve24Hour(),
                             minute = minuteStr.toIntOrNull() ?: -1,
                             second = secondStr.toIntOrNull() ?: 0,
                             placeNameMalayalam = placeMal,
@@ -449,26 +671,34 @@ private fun BirthDetailsInputSection(
                             timezoneOffsetHours = tzOffsetStr.toDoubleOrNull() ?: 5.5
                         )
                         onCalculate(updated)
+                        AdMobManager.showRewardedAd(
+                            context = context,
+                            onRewardEarned = onUnlockRewarded,
+                            onAdMessage = onShowMessage
+                        )
                     },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .height(54.dp)
                         .testTag("calculate_jathakam_button")
                 ) {
                     Icon(Icons.Default.AutoGraph, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("ജാതകം ഗണിക്കുക (Calculate)", style = MaterialTheme.typography.titleMedium)
+                    Text("ജാതകം കാണുക / ഗണിക്കുക (Calculate Jathakam)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
                     onClick = onRequestSave,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .height(54.dp)
+                        .fillMaxWidth()
+                        .height(48.dp)
                         .testTag("optional_save_jathakam_button")
                 ) {
                     Icon(Icons.Default.Save, contentDescription = "Save")
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("സംരക്ഷിക്കുക")
+                    Text("ജാതകം ഉപകരണത്തിൽ സംരക്ഷിക്കുക (Save)")
                 }
             }
         }
@@ -476,8 +706,15 @@ private fun BirthDetailsInputSection(
 }
 
 @Composable
-private fun RashiAndLagnaSection(report: CompleteJathakamReport) {
+private fun RashiAndLagnaSection(
+    report: CompleteJathakamReport,
+    rewardedAdEnabled: Boolean = true,
+    isRewardedUnlocked: Boolean = false,
+    onUnlockRewarded: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {}
+) {
     val d9 = report.divisionalCharts[DivisionalChartType.D9]!!
+    var showTechSummary by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -491,16 +728,47 @@ private fun RashiAndLagnaSection(report: CompleteJathakamReport) {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "ലഗ്നവും ചന്ദ്രരാശിയും (Lagna & Rashi Summary)",
+                        text = "ജാതക സംഗ്രഹവും നക്ഷത്ര ഫലവും",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    PanchangaKeyValueRow("ജന്മലഗ്നം (Lagna)", "${report.lagnaRashi.malayalamName} (${AstronomicalEphemerisEngine.formatDegreeDms(report.lagnaDegreeInSign)}) • ലഗ്നാധിപൻ: ${report.lagnaRashi.lord.malayalamName}")
-                    PanchangaKeyValueRow("ലഗ്ന നക്ഷത്രം", "${report.lagnaNakshatra.malayalamName} (പാദം ${report.lagnaPada})")
-                    PanchangaKeyValueRow("ചന്ദ്രരാശി / കൂറ് (Moon Sign)", "${report.chandraRashi.malayalamName} • രാശ്യാധിപൻ: ${report.chandraRashi.lord.malayalamName}")
-                    PanchangaKeyValueRow("ജന്മനക്ഷത്രം (Nakshatra)", "${report.janmaNakshatra.malayalamName} (പാദം ${report.janmaPada}) • ദശാനാഥൻ: ${report.janmaNakshatra.lord.malayalamName}")
-                    PanchangaKeyValueRow("ജനന ദശാ ശിഷ്ടം", report.birthDashaBalanceMal)
+                    PanchangaKeyValueRow("ജനന വിവരങ്ങൾ", "${report.birthData.formattedDate} ${report.birthData.formattedTimeWithMalayalamPeriod.cleanPredictionText()}")
+                    PanchangaKeyValueRow("ജനന സ്ഥലം", "${report.birthData.placeNameMalayalam} ${report.birthData.districtMalayalam}")
+                    PanchangaKeyValueRow("ജന്മലഗ്നം", report.lagnaRashi.malayalamName)
+                    PanchangaKeyValueRow("ജന്മരാശി കൂറ്", report.chandraRashi.malayalamName)
+                    PanchangaKeyValueRow("ജന്മനക്ഷത്രം", "${report.janmaNakshatra.malayalamName} പാദം ${report.janmaPada}")
+                    PanchangaKeyValueRow("ദശാ ശിഷ്ടം", report.birthDashaBalanceMal.cleanPredictionText())
+                    Text(
+                        text = report.janmaNakshatra.characteristicsMal.cleanPredictionText(),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showTechSummary = !showTechSummary }
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showTechSummary) "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ മറയ്ക്കുക" else "ജ്യോതിഷ ഗണിത വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showTechSummary) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Technical Summary",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showTechSummary) {
+                        PanchangaKeyValueRow("ഗണിത രീതി", "${AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME} അയനാംശം ${report.validationSummary.ayanamsaUsedDegrees}")
+                        PanchangaKeyValueRow("ലഗ്ന ഡിഗ്രി", "${AstronomicalEphemerisEngine.formatDegreeDms(report.lagnaDegreeInSign)} ലഗ്നാധിപൻ ${report.lagnaRashi.lord.malayalamName.cleanPredictionText()}")
+                        PanchangaKeyValueRow("ലഗ്ന നക്ഷത്രം", "${report.lagnaNakshatra.malayalamName} പാദം ${report.lagnaPada}")
+                    }
                 }
             }
         }
@@ -513,15 +781,15 @@ private fun RashiAndLagnaSection(report: CompleteJathakamReport) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "രാശിചക്രം (D1 Rashi Chart)",
+                        text = "രാശിചക്രം",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     KeralaRashiChakraView(
-                        chartTitleMalayalam = "രാശിചക്രം (D1)",
-                        chartSubtitleMalayalam = "${report.birthData.name} • ${report.janmaNakshatra.malayalamName}",
+                        chartTitleMalayalam = "രാശിചക്രം",
+                        chartSubtitleMalayalam = "${report.birthData.name} ${report.janmaNakshatra.malayalamName}",
                         lagnaRashi = report.lagnaRashi,
                         planetSigns = report.planets.associate { it.planet to it.rashi }
                     )
@@ -537,15 +805,15 @@ private fun RashiAndLagnaSection(report: CompleteJathakamReport) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "നവാംശക ചക്രം (D9 Navamsa Chart)",
+                        text = "നവാംശക ചക്രം",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     KeralaRashiChakraView(
-                        chartTitleMalayalam = "നവാംശകം (D9)",
-                        chartSubtitleMalayalam = d9.chartType.significationMal,
+                        chartTitleMalayalam = "നവാംശകം",
+                        chartSubtitleMalayalam = d9.chartType.significationMal.cleanPredictionText(),
                         lagnaRashi = d9.lagnaRashi,
                         planetSigns = d9.planetSigns
                     )
@@ -559,6 +827,7 @@ private fun RashiAndLagnaSection(report: CompleteJathakamReport) {
 private fun NakshatraDetailsSection(report: CompleteJathakamReport) {
     val nak = report.janmaNakshatra
     var inspectedNak by remember(nak) { mutableStateOf(nak) }
+    var showNakTech by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -573,29 +842,42 @@ private fun NakshatraDetailsSection(report: CompleteJathakamReport) {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "ജന്മനക്ഷത്ര വിശകലനം: ${nak.malayalamName} (${nak.englishName}) — പാദം ${report.janmaPada}",
+                        text = "ജന്മനക്ഷത്ര ഫലം ${nak.malayalamName} പാദം ${report.janmaPada}",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    PanchangaKeyValueRow("നക്ഷത്രാധിപൻ (Lord)", nak.lord.malayalamName)
-                    PanchangaKeyValueRow("അധിദേവത (Deity)", nak.deityMal)
-                    PanchangaKeyValueRow("നക്ഷത്ര ചിഹ്നം (Symbol)", nak.symbolMal)
-                    PanchangaKeyValueRow("ഗണം (Gana)", nak.ganaMal)
-                    PanchangaKeyValueRow("യോനി & മൃഗം (Yoni)", "${nak.yoniMal} (${nak.animalMal})")
-                    PanchangaKeyValueRow("നാഡി (Nadi)", nak.nadiMal)
-                    PanchangaKeyValueRow("പഞ്ചഭൂതം (Element)", nak.elementMal)
-                    PanchangaKeyValueRow("രജ്ജു (Rajju)", nak.rajjuMal)
-                    PanchangaKeyValueRow("വൃക്ഷം & പക്ഷി", "${nak.vrikshaMal} • ${nak.pakshiMal}")
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Text(
-                        text = "സ്വഭാവസവിശേഷതകളും പാദഫലവും:",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "${nak.characteristicsMal}\n\n• ${nak.malayalamName} നക്ഷത്രത്തിന്റെ ${report.janmaPada}-ാം പാദത്തിൽ ജനിച്ചതിനാൽ ചന്ദ്രൻ നവാംശകത്തിൽ ${report.planets.first { it.planet == Planet.MOON }.navamsaRashi.malayalamName} രാശിയിൽ സ്ഥിതി ചെയ്യുന്നു. ഇത് വ്യക്തിത്വത്തിന് ${report.planets.first { it.planet == Planet.MOON }.navamsaRashi.lord.malayalamName}-ന്റെ ഗുണവിശേഷങ്ങൾ കൂടി നൽകുന്നു.",
+                        text = "${nak.characteristicsMal.cleanPredictionText()}\n\n${nak.malayalamName} നക്ഷത്രത്തിൽ ജനിച്ചതിനാൽ സ്വന്തം പരിശ്രമത്തിലൂടെ ജീവിതത്തിൽ നല്ല ഉയർച്ചയും കുടുംബാംഗങ്ങളുടെ സ്നേഹവും സമൂഹത്തിൽ ആദരവും നേടാൻ സാധിക്കും",
                         style = MaterialTheme.typography.bodyLarge
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showNakTech = !showNakTech }
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showNakTech) "നക്ഷത്ര സാങ്കേതിക വിവരങ്ങൾ മറയ്ക്കുക" else "നക്ഷത്ര സാങ്കേതിക വിവരങ്ങൾ കാണുക",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (showNakTech) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Nakshatra Technical Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (showNakTech) {
+                        PanchangaKeyValueRow("നക്ഷത്രാധിപൻ", nak.lord.malayalamName.cleanPredictionText())
+                        PanchangaKeyValueRow("അധിദേവത", nak.deityMal.cleanPredictionText())
+                        PanchangaKeyValueRow("ഗണം", nak.ganaMal.cleanPredictionText())
+                        PanchangaKeyValueRow("യോനി മൃഗം", "${nak.yoniMal} ${nak.animalMal}")
+                        PanchangaKeyValueRow("രജ്ജു വൃക്ഷം പക്ഷി", "${nak.rajjuMal} ${nak.vrikshaMal} ${nak.pakshiMal}")
+                    }
                 }
             }
         }

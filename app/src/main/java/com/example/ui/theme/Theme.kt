@@ -28,25 +28,29 @@ private val YinDarkColorScheme = darkColorScheme(
 private val YangLightColorScheme = lightColorScheme(
     primary = DeepBronze,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFF9E5B4),
-    onPrimaryContainer = Color(0xFF2B1A00),
-    secondary = Color(0xFF24436C),
+    primaryContainer = AmberGoldSoft,
+    onPrimaryContainer = DeepBronzeDark,
+    secondary = RoyalIndigo,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD9E6F9),
-    onSecondaryContainer = Color(0xFF0D213F),
+    secondaryContainer = RoyalIndigoSoft,
+    onSecondaryContainer = Color(0xFF0C1E38),
     tertiary = AuspiciousEmerald,
+    onTertiary = Color.White,
+    error = CautionCoral,
+    onError = Color.White,
     background = SandalwoodIvory,
-    onBackground = Color(0xFF1A1814),
-    surface = SandalwoodCard,
-    onSurface = Color(0xFF1A1814),
-    surfaceVariant = SandalwoodSurface,
-    onSurfaceVariant = Color(0xFF474137),
-    outline = Color(0xFFC2B295)
+    onBackground = Color(0xFF1C1812),
+    surface = SandalwoodIvory,
+    onSurface = Color(0xFF1C1812),
+    surfaceVariant = SandalwoodCard,
+    onSurfaceVariant = Color(0xFF4C4539),
+    surfaceContainerLow = SandalwoodSurface,
+    outline = LightOutline
 )
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) YinDarkColorScheme else YangLightColorScheme

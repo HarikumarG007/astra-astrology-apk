@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile linked to Firebase UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display or registered full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google/Firebase email address for report delivery."
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether Firebase Auth reports the email address as verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp) when profile was last updated."
+        }
+      },
+      "required": ["userId", "fullName", "email", "emailVerified", "createdAt", "updatedAt"]
+    },
+    "HoroscopeRecord": {
+      "title": "HoroscopeRecord",
+      "description": "User-saved horoscope summary metadata synced under their private UID namespace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Person name on the horoscope."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["MALE", "FEMALE", "OTHER"],
+          "description": "Gender enum string."
+        },
+        "birthDateFormatted": {
+          "type": "string",
+          "description": "Birth date DD/MM/YYYY."
+        },
+        "birthTimeFormatted": {
+          "type": "string",
+          "description": "Birth time AM/PM string."
+        },
+        "placeNameMalayalam": {
+          "type": "string",
+          "description": "Birthplace name in Malayalam."
+        },
+        "placeNameEnglish": {
+          "type": "string",
+          "description": "Birthplace name in English."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Geographic latitude."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Geographic longitude."
+        },
+        "lagnaRashiMal": {
+          "type": "string",
+          "description": "Calculated Lagna sign in Malayalam."
+        },
+        "chandraRashiMal": {
+          "type": "string",
+          "description": "Calculated Moon sign in Malayalam."
+        },
+        "nakshatraMal": {
+          "type": "string",
+          "description": "Calculated Janma Nakshatra in Malayalam."
+        },
+        "pada": {
+          "type": "integer",
+          "description": "Calculated Nakshatra Pada (1..4)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "gender",
+        "birthDateFormatted",
+        "birthTimeFormatted",
+        "placeNameMalayalam",
+        "placeNameEnglish",
+        "latitude",
+        "longitude",
+        "lagnaRashiMal",
+        "chandraRashiMal",
+        "nakshatraMal",
+        "pada",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Payment order and verification state for ₹99 premium report purchases.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Razorpay or Play Billing order identifier."
+        },
+        "paymentId": {
+          "type": "string",
+          "description": "Captured payment ID set by verified backend."
+        },
+        "amountPaise": {
+          "type": "integer",
+          "description": "Exact payment amount in paise (9900 for INR 99)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR"],
+          "description": "ISO currency code."
+        },
+        "gateway": {
+          "type": "string",
+          "enum": ["RAZORPAY", "GOOGLE_PLAY"],
+          "description": "Billing channel identifier."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["CREATED", "VERIFIED", "FAILED"],
+          "description": "Server-verified payment state."
+        },
+        "receipt": {
+          "type": "string",
+          "description": "Order receipt reference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "orderId",
+        "amountPaise",
+        "currency",
+        "gateway",
+        "paymentStatus",
+        "receipt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportRecord": {
+      "title": "ReportRecord",
+      "description": "Unlocked premium 14-section Malayalam astrology PDF report metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "reportId": {
+          "type": "string",
+          "description": "Unique report identifier printed in PDF header/cover."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Verified payment order ID linked to this report."
+        },
+        "reportName": {
+          "type": "string",
+          "description": "Malayalam report title."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Registered account display name."
+        },
+        "horoscopeOwnerName": {
+          "type": "string",
+          "description": "Subject name on the horoscope."
+        },
+        "birthDateFormatted": {
+          "type": "string",
+          "description": "Birth date string."
+        },
+        "birthTimeFormatted": {
+          "type": "string",
+          "description": "Birth time string."
+        },
+        "birthPlaceMalayalam": {
+          "type": "string",
+          "description": "Birthplace string."
+        },
+        "recipientEmail": {
+          "type": "string",
+          "description": "Email address where report PDF/link was dispatched."
+        },
+        "amountPaise": {
+          "type": "integer",
+          "description": "Exact verified amount paid in paise (9900)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR"],
+          "description": "Currency code."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["VERIFIED", "PENDING", "FAILED"],
+          "description": "Backend verification status."
+        },
+        "generationStatus": {
+          "type": "string",
+          "enum": ["QUEUED", "PROCESSING", "READY", "FAILED"],
+          "description": "PDF generation job status."
+        },
+        "emailStatus": {
+          "type": "string",
+          "enum": ["PENDING", "SENT", "LINK_SENT", "FAILED"],
+          "description": "Transactional email dispatch status."
+        },
+        "storageKey": {
+          "type": "string",
+          "description": "Private server storage key (never a public URL)."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Generated PDF page count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "reportId",
+        "orderId",
+        "reportName",
+        "userName",
+        "horoscopeOwnerName",
+        "birthDateFormatted",
+        "birthTimeFormatted",
+        "birthPlaceMalayalam",
+        "recipientEmail",
+        "amountPaise",
+        "currency",
+        "paymentStatus",
+        "generationStatus",
+        "emailStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account profile isolated per Firebase UID."
+    },
+    "/users/{userId}/horoscopes/{horoscopeId}": {
+      "schema": {
+        "$ref": "#/entities/HoroscopeRecord"
+      },
+      "description": "User-saved horoscope entries scoped strictly to the owning userId."
+    },
+    "/users/{userId}/payments/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentRecord"
+      },
+      "description": "Payment orders & server-verified capture status for ₹99 premium reports."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/ReportRecord"
+      },
+      "description": "Server-generated premium horoscope reports accessible in My Reports dashboard."
+    }
+  }
+}

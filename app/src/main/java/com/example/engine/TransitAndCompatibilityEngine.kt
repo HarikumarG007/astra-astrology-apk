@@ -57,7 +57,11 @@ object TransitAndCompatibilityEngine {
                 else -> PeriodClassification.MIXED
             }
 
-            val effectMal = "${planet.malayalamName} ഇപ്പോൾ ${rashi.malayalamName} രാശിയിൽ (${nak.malayalamName} നക്ഷത്രം $pada-ാം പാദം) സഞ്ചരിക്കുന്നു. ജന്മരാശിയായ ${chandraRashi.malayalamName} കൂറിൽ നിന്ന് $houseFromMoon-ാം ഭാവത്തിലും ലഗ്നാൽ $houseFromLagna-ാം ഭാവത്തിലുമാണ് ഗോചരസ്ഥിതി. ${if (isFav) "ഇത് തൊഴിൽ-ധന-കുടുംബ കാര്യങ്ങൾക്ക് അനുകൂലമായ ഗോചര ഫലങ്ങൾ നൽകുന്നു." else "ഈ ഭാവസഞ്ചാരത്തിൽ കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി ശ്രദ്ധയോടെ പ്രവർത്തിക്കുന്നത് ഉത്തമം."}"
+            val effectMal = if (isFav) {
+                "${planet.malayalamName} ഇപ്പോൾ അനുകൂലമായ നിലയിൽ സഞ്ചരിക്കുന്നതിനാൽ തൊഴിൽ ധനം കുടുംബം എന്നീ കാര്യങ്ങളിൽ നല്ല ഫലങ്ങളും പുരോഗതിയും ലഭിക്കും"
+            } else {
+                "${planet.malayalamName} ഇപ്പോൾ സഞ്ചരിക്കുന്ന നിലയനുസരിച്ച് കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി ക്ഷമയോടെയും ശ്രദ്ധയോടെയും പ്രവർത്തിക്കുന്നത് നല്ലതാണ്"
+            }
 
             PlanetTransitItem(
                 planet = planet,
@@ -78,41 +82,33 @@ object TransitAndCompatibilityEngine {
         val rahuItem = items.first { it.planet == Planet.RAHU }
         val ketuItem = items.first { it.planet == Planet.KETU }
 
-        val jupiterDetailed = """
-            വ്യാഴ ഗോചര വിശകലനം (ഗുരു മാറ്റം):
-            വ്യാഴം ഇപ്പോൾ ${jupItem.transitRashi.malayalamName} രാശിയിൽ (${jupItem.transitNakshatra.malayalamName} നക്ഷത്രം) ജന്മരാശിയിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവത്തിൽ സഞ്ചരിക്കുന്നു.
-            • ഫലസൂചന: ${when (jupItem.houseFromMoon) {
-                2, 5, 7, 9, 11 -> "ചന്ദ്രരാശിയിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവത്തിലെ വ്യാഴസഞ്ചാരം അത്യന്തം അനുകൂലമാണ് (ഗുരുബലം ഉണ്ട്). തൊഴിൽ കയറ്റം, സാമ്പത്തിക പുരോഗതി, മംഗളകർമ്മങ്ങൾ, പഠന വിജയം എന്നിവയ്ക്ക് മികച്ച സമയം."
-                1, 3, 4, 10 -> "ചന്ദ്രരാശിയിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവത്തിലെ വ്യാഴസഞ്ചാരം മിശ്രഫലങ്ങൾ നൽകുന്നു. സ്ഥാനമാറ്റം, പുതിയ ഉത്തരവാദിത്തങ്ങൾ, കഠിനാധ്വാനത്തിലൂടെയുള്ള വിജയം എന്നിവ പ്രതീക്ഷിക്കാം."
-                else -> "ചന്ദ്രരാശിയിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവത്തിലാണ് വ്യാഴം സഞ്ചരിക്കുന്നത്. സാമ്പത്തിക ഇടപാടുകളിലും തൊഴിൽ തീരുമാനങ്ങളിലും അല്പം കൂടുതൽ ശ്രദ്ധയും ഈശ്വരപ്രാർത്ഥനയും അഭികാമ്യം."
-            }}
-        """.trimIndent()
-
-        val saturnPhaseName = when (satItem.houseFromMoon) {
-            12 -> "ഏഴരശ്ശനിയുടെ ആദ്യഘട്ടം (12-ൽ ശനി)"
-            1 -> "ജന്മശ്ശനി / ഏഴരശ്ശനിയുടെ മദ്ധ്യഘട്ടം (1-ൽ ശനി)"
-            2 -> "ഏഴരശ്ശനിയുടെ അന്ത്യഘട്ടം (2-ൽ ശനി)"
-            4 -> "കണ്ടകശ്ശനി (4-ൽ ശനി)"
-            7 -> "കണ്ടകശ്ശനി (7-ൽ ശനി)"
-            10 -> "കണ്ടകശ്ശനി (10-ൽ ശനി)"
-            8 -> "അഷ്ടമശ്ശനി (8-ൽ ശനി)"
-            3, 6, 11 -> "അനുകൂല ശനി ഗോചരം (${satItem.houseFromMoon}-ൽ ശനി)"
-            else -> "സാധാരണ ശനി ഗോചരം (${satItem.houseFromMoon}-ൽ ശനി)"
+        val jupiterDetailed = when (jupItem.houseFromMoon) {
+            2, 5, 7, 9, 11 -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരം നിങ്ങൾക്ക് വളരെ അനുകൂലമാണ് നല്ല ഗുരുബലം ഉള്ളതിനാൽ തൊഴിൽ ഉയർച്ച സാമ്പത്തിക നേട്ടം കുടുംബത്തിൽ മംഗളകർമ്മങ്ങൾ പഠനവിജയം എന്നിവയ്ക്ക് മികച്ച സമയമാണ്"
+            1, 3, 4, 10 -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരം സമ്മിശ്ര ഫലങ്ങൾ നൽകുന്നു പുതിയ ഉത്തരവാദിത്തങ്ങളും കഠിനാധ്വാനത്തിലൂടെയുള്ള വിജയവും പ്രതീക്ഷിക്കാം"
+            else -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരമനുസരിച്ച് സാമ്പത്തിക ഇടപാടുകളിലും തൊഴിൽ തീരുമാനങ്ങളിലും അല്പം കൂടുതൽ ശ്രദ്ധയും ഈശ്വരപ്രാർത്ഥനയും പുലർത്തുന്നത് നല്ലതാണ്"
         }
 
-        val saturnDetailed = """
-            ശനി ഗോചര വിശകലനം ($saturnPhaseName):
-            ശനി ഇപ്പോൾ ${satItem.transitRashi.malayalamName} രാശിയിൽ (${satItem.transitNakshatra.malayalamName} നക്ഷത്രം) ജന്മരാശിയിൽ നിന്ന് ${satItem.houseFromMoon}-ാം ഭാവത്തിലും ലഗ്നാൽ ${satItem.houseFromLagna}-ാം ഭാവത്തിലും സഞ്ചരിക്കുന്നു.
-            • ഫലസൂചന: ${when (satItem.houseFromMoon) {
-                3, 6, 11 -> "ശനി ${satItem.houseFromMoon}-ാം ഭാവത്തിൽ സഞ്ചരിക്കുന്നത് ഏറ്റവും ശ്രേഷ്ഠമായ ഗോചരാവസ്ഥയാണ്. തൊഴിൽ സ്ഥിരത, ശത്രുജയം, സാമ്പത്തിക നേട്ടം, കഠിനാധ്വാനത്തിന് അർഹമായ പ്രതിഫലം എന്നിവ ലഭിക്കും."
-                12, 1, 2, 4, 7, 8, 10 -> "$saturnPhaseName കാലഘട്ടമായതിനാൽ ഭയപ്പെടേണ്ടതില്ല; ശനി കർമ്മകാരകനും നീതിമാനുമായ ഗ്രഹമാണ്. അച്ചടക്കം, സത്യസന്ധത, കഠിനാധ്വാനം, ക്ഷമ എന്നിവ പാലിക്കുന്നവർക്ക് ഈ കാലഘട്ടത്തിൽ വലിയ അനുഭവസമ്പത്തും പക്വതയും ലഭിക്കും."
-                else -> "ശനിയുടെ ${satItem.houseFromMoon}-ാം ഭാവസഞ്ചാരം കർമ്മരംഗത്ത് സ്ഥിരോത്സാഹത്തോടെ പ്രവർത്തിക്കാൻ പ്രേരിപ്പിക്കുന്നു."
-            }}
-        """.trimIndent()
+        val saturnPhaseName = when (satItem.houseFromMoon) {
+            12, 1, 2 -> "ഏഴരശ്ശനി കാലഘട്ടം"
+            4, 7, 10 -> "കണ്ടകശ്ശനി കാലഘട്ടം"
+            8 -> "അഷ്ടമശ്ശനി കാലഘട്ടം"
+            3, 6, 11 -> "അനുകൂല ശനി കാലഘട്ടം"
+            else -> "സാധാരണ ശനി കാലഘട്ടം"
+        }
 
-        val rahuKetuDetailed = "രാഹു ${rahuItem.transitRashi.malayalamName} രാശിയിലും (${rahuItem.houseFromMoon}-ാം ഭാവം) കേതു ${ketuItem.transitRashi.malayalamName} രാശിയിലും (${ketuItem.houseFromMoon}-ാം ഭാവം) സഞ്ചരിക്കുന്നു."
+        val saturnDetailed = when (satItem.houseFromMoon) {
+            3, 6, 11 -> "ശനിയുടെ ഇപ്പോഴത്തെ സഞ്ചാരം വളരെ അനുകൂലമാണ് തൊഴിലിൽ സ്ഥിരതയും കഠിനാധ്വാനത്തിന് അർഹമായ പ്രതിഫലവും സാമ്പത്തിക നേട്ടവും ഈ സമയത്ത് ലഭിക്കും"
+            12, 1, 2, 4, 7, 8, 10 -> "$saturnPhaseName ആയതിനാൽ ഭയപ്പെടേണ്ടതില്ല സത്യസന്ധതയും കഠിനാധ്വാനവും ക്ഷമയും പാലിക്കുന്നവർക്ക് ഈ കാലഘട്ടത്തിൽ നല്ല അനുഭവസമ്പത്തും ക്രമേണയുള്ള ഉയർച്ചയും ലഭിക്കും"
+            else -> "ശനിയുടെ ഇപ്പോഴത്തെ സഞ്ചാരം തൊഴിൽ രംഗത്ത് സ്ഥിരോത്സാഹത്തോടെ പ്രവർത്തിക്കാൻ സഹായിക്കുന്നു"
+        }
 
-        val combinedMal = "നിലവിലെ ${currentMaha.lord.malayalamName} മഹാദശയും ${currentAntar.antardashaLord.malayalamName} അപഹാരവും (${currentAntar.classification.malayalamLabel}), വ്യാഴത്തിന്റെ ${jupItem.houseFromMoon}-ാം ഭാവ ഗോചരവും ശനിയുടെ ${satItem.houseFromMoon}-ാം ഭാവ ഗോചരവും സംയോജിപ്പിച്ച് പരിശോധിക്കുമ്പോൾ: ദശാകാലത്തിന്റെ ഫലങ്ങൾ ഗോചര ബലമനുസരിച്ച് ${if (jupItem.isFavorableFromMoon || satItem.isFavorableFromMoon) "കൂടുതൽ വേഗത്തിലും അനുകൂലമായും അനുഭവപ്പെടാൻ സാധ്യതയുണ്ട്." else "ക്ഷമയോടും ആസൂത്രണത്തോടും കൂടി കൈകാര്യം ചെയ്യേണ്ട ഘട്ടമാണ്."}"
+        val rahuKetuDetailed = "രാഹുവിന്റെയും കേതുവിന്റെയും ഇപ്പോഴത്തെ സഞ്ചാരമനുസരിച്ച് പ്രധാന കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി ആലോചിച്ച് തീരുമാനങ്ങൾ എടുക്കുന്നത് ഗുണം ചെയ്യും"
+
+        val combinedMal = if (jupItem.isFavorableFromMoon || satItem.isFavorableFromMoon) {
+            "ഇപ്പോഴത്തെ ദശാകാലവും ഗ്രഹങ്ങളുടെ സഞ്ചാരവും ഒത്തുനോക്കുമ്പോൾ നിങ്ങളുടെ പരിശ്രമങ്ങൾക്ക് വേഗത്തിൽ നല്ല ഫലം ലഭിക്കുന്ന അനുകൂല സമയമാണ്"
+        } else {
+            "ഇപ്പോഴത്തെ സമയത്ത് എല്ലാ കാര്യങ്ങളും ക്ഷമയോടും വ്യക്തമായ ആസൂത്രണത്തോടും കൂടി ചെയ്യുന്നത് തടസ്സങ്ങൾ ഒഴിവാക്കി വിജയം നേടാൻ സഹായിക്കും"
+        }
 
         return TransitAnalysisReport(
             calculationDateFormatted = String.format(Locale.US, "%02d/%02d/%04d", transitDay, transitMonth, transitYear),
@@ -585,6 +581,11 @@ object TransitAndCompatibilityEngine {
             validationDetailsMal = validationDetails
         )
 
+        val sanitizedMahadashas = mahadashas.map { it.sanitized() }
+        val sanitizedCurrentMaha = sanitizedMahadashas.find { it.isCurrent } ?: sanitizedMahadashas.first()
+        val sanitizedCurrentAntar = sanitizedCurrentMaha.antardashas.find { it.isCurrent } ?: sanitizedCurrentMaha.antardashas.first()
+        val sanitizedCurrentPraty = sanitizedCurrentAntar.pratyantardashas.find { it.isCurrent } ?: sanitizedCurrentAntar.pratyantardashas.first()
+
         return CompleteJathakamReport(
             birthData = birthData,
             lagnaRashi = lagnaRashi,
@@ -598,29 +599,35 @@ object TransitAndCompatibilityEngine {
             planets = planetPositions,
             bhavas = bhavas,
             divisionalCharts = divisionalCharts,
-            birthDashaBalanceMal = birthDashaBalanceMal,
-            mahadashas = mahadashas,
-            currentMahadasha = currentMaha,
-            currentAntardasha = currentAntar,
-            currentPratyantardasha = currentPraty,
-            yogasAndDoshas = yogasAndDoshas,
-            transitReport = transitReport,
-            careerCategories = careerCategories,
-            careerGeneralReport = lifeReports["career"]!!,
-            educationReport = lifeReports["education"]!!,
-            marriageReport = lifeReports["marriage"]!!,
-            partnerPersonalityReport = lifeReports["partner_personality"]!!,
-            partnerAppearanceReport = lifeReports["partner_appearance"]!!,
-            financeReport = lifeReports["finance"]!!,
-            businessReport = lifeReports["business"]!!,
-            foreignTravelReport = lifeReports["foreign"]!!,
-            propertyVehicleReport = lifeReports["property"]!!,
-            familyReport = lifeReports["family"]!!,
-            childrenReport = lifeReports["children"]!!,
-            healthLifestyleReport = lifeReports["health"]!!,
-            spiritualityReport = lifeReports["spirituality"]!!,
-            lifeTimeline = lifeTimeline,
-            periodicHoroscope = periodicHoroscope,
+            birthDashaBalanceMal = birthDashaBalanceMal.cleanPredictionText(),
+            mahadashas = sanitizedMahadashas,
+            currentMahadasha = sanitizedCurrentMaha,
+            currentAntardasha = sanitizedCurrentAntar,
+            currentPratyantardasha = sanitizedCurrentPraty,
+            yogasAndDoshas = yogasAndDoshas.map { it.sanitized() },
+            transitReport = transitReport.copy(
+                planetTransits = transitReport.planetTransits.map { it.copy(effectMalayalam = it.effectMalayalam.cleanPredictionText()) },
+                jupiterTransitDetailedMal = transitReport.jupiterTransitDetailedMal.cleanPredictionText(),
+                saturnTransitDetailedMal = transitReport.saturnTransitDetailedMal.cleanPredictionText(),
+                rahuKetuTransitDetailedMal = transitReport.rahuKetuTransitDetailedMal.cleanPredictionText(),
+                dashaTransitCombinedMal = transitReport.dashaTransitCombinedMal.cleanPredictionText()
+            ),
+            careerCategories = careerCategories.map { it.sanitized() },
+            careerGeneralReport = lifeReports["career"]!!.sanitized(),
+            educationReport = lifeReports["education"]!!.sanitized(),
+            marriageReport = lifeReports["marriage"]!!.sanitized(),
+            partnerPersonalityReport = lifeReports["partner_personality"]!!.sanitized(),
+            partnerAppearanceReport = lifeReports["partner_appearance"]!!.sanitized(),
+            financeReport = lifeReports["finance"]!!.sanitized(),
+            businessReport = lifeReports["business"]!!.sanitized(),
+            foreignTravelReport = lifeReports["foreign"]!!.sanitized(),
+            propertyVehicleReport = lifeReports["property"]!!.sanitized(),
+            familyReport = lifeReports["family"]!!.sanitized(),
+            childrenReport = lifeReports["children"]!!.sanitized(),
+            healthLifestyleReport = lifeReports["health"]!!.sanitized(),
+            spiritualityReport = lifeReports["spirituality"]!!.sanitized(),
+            lifeTimeline = lifeTimeline.map { it.sanitized() },
+            periodicHoroscope = periodicHoroscope.sanitized(),
             muhurthamList = muhurthamList,
             validationSummary = validationSummary
         )
