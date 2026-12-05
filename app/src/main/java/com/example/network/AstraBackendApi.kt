@@ -329,6 +329,9 @@ object AstraBackendClient {
             appendLine(report.transitReport.saturnTransitDetailedMal)
             appendLine(report.transitReport.rahuKetuTransitDetailedMal)
             appendLine(report.transitReport.dashaTransitCombinedMal)
+            report.dailyMuhurtha?.let { m ->
+                appendLine("ഇന്നത്തെ ദിന മുഹൂർത്തം (${m.dateFormatted} • ${m.weekdayMal}): നക്ഷത്രം ${m.todayNakshatraMal}, താരാബലം ${m.tarabalaNameMal} (${m.tarabalaVerdictMal}), ചന്ദ്രബലം ${m.chandrabalaHouse}-ാം ഭാവം (${m.chandrabalaVerdictMal}). രാഹുകാലം ${m.rahuKalam}, അഭിജിത്ത് ${m.abhijitMuhurtham}.")
+            }
         }
 
         val timelineText = buildString {
@@ -339,18 +342,31 @@ object AstraBackendClient {
         }
 
         val remediesText = buildString {
-            appendLine("പരമ്പരാഗത വിശ്വാസപരമായ പരിഹാര നിർദ്ദേശങ്ങൾ (Traditional Beliefs — ശാസ്ത്രീയ ഗണിത വസ്തുതകളിൽ നിന്ന് വേർതിരിച്ച് മനസ്സിലാക്കുക):")
-            appendLine("• ജന്മനക്ഷത്രം (${report.janmaNakshatra.malayalamName}): നക്ഷത്രവൃക്ഷമായ ${report.janmaNakshatra.vrikshaMal} പരിപാലിക്കുന്നതും ജന്മനക്ഷത്ര ദിനത്തിൽ പ്രാർത്ഥനയും സത്കർമ്മങ്ങളും നടത്തുന്നതും പരമ്പരാഗതമായി ശുഭകരമായി കരുതുന്നു.")
-            appendLine("• നിലവിലെ മഹാദശ (${report.currentMahadasha.lord.malayalamName}) & അപഹാരം (${report.currentAntardasha.antardashaLord.malayalamName}): ദശാനാഥന് പ്രീതികരമായ വ്രതവും ദാനധർമ്മങ്ങളും ആത്മീയ ശ്രദ്ധയും പരമ്പരാഗത വിശ്വാസപ്രകാരം മനഃശാന്തി നൽകുന്നു.")
-            appendLine("• ശനി/ചൊവ്വ ദോഷശാന്തി: യഥാർത്ഥ ജ്യോതിഷ ഗണിതത്തിൽ കണ്ട ഗ്രഹനില അനുസരിച്ച് സ്വയംപരിശ്രമം, ആരോഗ്യ ശ്രദ്ധ, ധാർമ്മിക ജീവിതശൈലി എന്നിവയാണ് പ്രായോഗിക വസ്തുത; ക്ഷേത്രദർശനങ്ങളും മന്ത്രജപവും ആത്മവിശ്വാസത്തിനായുള്ള പരമ്പരാഗത ആചാരങ്ങളാണ്.")
+            val g = report.personalGuidance
+            if (g != null) {
+                appendLine("അനുകൂല ഗ്രഹങ്ങൾ: ${g.beneficialPlanetsMal}")
+                appendLine("ജാഗ്രത വേണ്ട ഗ്രഹങ്ങൾ: ${g.challengingPlanetsMal}")
+                appendLine("രത്ന നിർദ്ദേശം: ${g.luckyRatnaMal}")
+                appendLine("ശുഭ ദിനങ്ങൾ & നിറങ്ങൾ: ${g.luckyDaysMal} • ${g.luckyColorsMal} • ദിക്ക്: ${g.luckyDirectionMal}")
+                appendLine("ഇഷ്ടദേവത & ആരോഗ്യ ശ്രദ്ധ: ${g.worshipDeityMal} • ${g.healthCareFocusMal}")
+                appendLine("വ്യക്തത: ${g.factualVsTraditionalNoteMal}")
+            } else {
+                appendLine("പരമ്പരാഗത വിശ്വാസപരമായ പരിഹാര നിർദ്ദേശങ്ങൾ (ശാസ്ത്രീയ ഗണിത വസ്തുതകളിൽ നിന്ന് വേർതിരിച്ച് മനസ്സിലാക്കുക):")
+                appendLine("• ജന്മനക്ഷത്രം (${report.janmaNakshatra.malayalamName}): നക്ഷത്രവൃക്ഷമായ ${report.janmaNakshatra.vrikshaMal} പരിപാലിക്കുന്നതും പ്രാർത്ഥനയും സത്കർമ്മങ്ങളും പരമ്പരാഗതമായി ശുഭകരമായി കരുതുന്നു.")
+                appendLine("• നിലവിലെ മഹാദശ (${report.currentMahadasha.lord.malayalamName}) & അപഹാരം (${report.currentAntardasha.antardashaLord.malayalamName}): ദശാനാഥന് പ്രീതികരമായ വ്രതവും ദാനധർമ്മങ്ങളും മനഃശാന്തി നൽകുന്നു.")
+            }
         }
 
         val finalSummaryText = buildString {
             val strongYogas = report.yogasAndDoshas.filter { !it.isDosha }.take(4).joinToString(", ") { it.nameMalayalam }
-            appendLine("അനുകൂല സൂചനകൾ: ലഗ്നം ${report.lagnaRashi.malayalamName}, ചന്ദ്രരാശി ${report.chandraRashi.malayalamName}, ജന്മനക്ഷത്രം ${report.janmaNakshatra.malayalamName}. പ്രധാന യോഗങ്ങൾ: ${strongYogas.ifBlank { "സാധാരണ ഗ്രഹസ്ഥിതി" }}.")
-            appendLine("ശ്രദ്ധിക്കേണ്ട കാര്യങ്ങൾ: ${report.careerGeneralReport.cautionPeriodsMal} ${report.marriageReport.cautionPeriodsMal}")
-            appendLine("പ്രധാന വരാനിരിക്കുന്ന കാലഘട്ടം: നിലവിലെ മഹാദശ ${report.currentMahadasha.lord.malayalamName} (${report.currentMahadasha.startDateFormatted} - ${report.currentMahadasha.endDateFormatted}), അപഹാരം ${report.currentAntardasha.antardashaLord.malayalamName}.")
-            appendLine("പൊതുവായ സംഗ്രഹം: കൃത്യമായ ഗണിതശാസ്ത്ര-പരാശര തത്വങ്ങൾ അനുസരിച്ച് പരിശ്രമവും വിവേകവും ചേർന്നാൽ കർമ്മ-കുടുംബ-ധന മേഖലകളിൽ സ്ഥിരതയുള്ള പുരോഗതി സാധ്യമാണ്.")
+            val activeDoshas = report.yogasAndDoshas.filter { it.isDosha }.joinToString(", ") { it.nameMalayalam }
+            if (report.scorecard.isNotEmpty()) {
+                appendLine("ജാതക ബല സൂചിക: " + report.scorecard.joinToString(" | ") { "${it.titleMalayalam} ${it.scorePercent}% (${it.classification.malayalamLabel})" })
+            }
+            appendLine("അനുകൂല സൂചനകൾ: ലഗ്നം ${report.lagnaRashi.malayalamName}, ചന്ദ്രരാശി ${report.chandraRashi.malayalamName}, ജന്മനക്ഷത്രം ${report.janmaNakshatra.malayalamName}. ശുഭയോഗങ്ങൾ: ${strongYogas.ifBlank { "സാധാരണ ഗ്രഹസ്ഥിതി" }}.")
+            appendLine("ശ്രദ്ധിക്കേണ്ട ദോഷങ്ങളും ജാഗ്രതയും: ${activeDoshas.ifBlank { "കടുത്ത ദോഷങ്ങൾ കാണുന്നില്ല" }}. ${report.careerGeneralReport.cautionPeriodsMal} ${report.marriageReport.cautionPeriodsMal}")
+            appendLine("നിലവിലെ കാലഘട്ടം: മഹാദശ ${report.currentMahadasha.lord.malayalamName} (${report.currentMahadasha.startDateFormatted} - ${report.currentMahadasha.endDateFormatted}), അപഹാരം ${report.currentAntardasha.antardashaLord.malayalamName} [${report.currentAntardasha.classification.malayalamLabel}].")
+            appendLine("സത്യസന്ധമായ സംഗ്രഹം: അനുകൂല മേഖലകളിൽ ആത്മവിശ്വാസത്തോടെയും ദോഷ/ജാഗ്രതാ കാലങ്ങളിൽ വിവേകത്തോടെയും പരിശ്രമിച്ചാൽ സ്ഥിരതയുള്ള പുരോഗതി നേടാം.")
         }
 
         return HoroscopeApiPayload(

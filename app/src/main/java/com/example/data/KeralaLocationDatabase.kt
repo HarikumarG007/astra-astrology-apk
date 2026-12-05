@@ -202,6 +202,28 @@ object KeralaLocationDatabase {
         KeralaLocation("ksd_kumbla", "കുമ്പള", "Kumbla", "കാസർഗോഡ്", "Kasaragod", "ഗ്രാമപഞ്ചായത്ത്", "കാസർഗോഡ്", 12.5936, 74.9458)
     )
 
+    val majorIndianAndGulfLocations: List<KeralaLocation> = listOf(
+        KeralaLocation("ind_blr", "ബെംഗളൂരു", "Bengaluru", "ഇന്ത്യ / പ്രധാന നഗരം", "Karnataka", "മെട്രോ നഗരം", "Bengaluru Urban", 12.9716, 77.5946, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_maa", "ചെന്നൈ", "Chennai", "ഇന്ത്യ / പ്രധാന നഗരം", "Tamil Nadu", "മെട്രോ നഗരം", "Chennai", 13.0827, 80.2707, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_bom", "മുംബൈ", "Mumbai", "ഇന്ത്യ / പ്രധാന നഗരം", "Maharashtra", "മെട്രോ നഗരം", "Mumbai", 19.0760, 72.8777, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_del", "ന്യൂഡൽഹി", "New Delhi", "ഇന്ത്യ / പ്രധാന നഗരം", "Delhi", "രാജ്യതലസ്ഥാനം", "New Delhi", 28.6139, 77.2090, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_hyd", "ഹൈദരാബാദ്", "Hyderabad", "ഇന്ത്യ / പ്രധാന നഗരം", "Telangana", "മെട്രോ നഗരം", "Hyderabad", 17.3850, 78.4867, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_cbe", "കോയമ്പത്തൂർ", "Coimbatore", "ഇന്ത്യ / പ്രധാന നഗരം", "Tamil Nadu", "പ്രധാന നഗരം", "Coimbatore", 11.0168, 76.9558, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_mdu", "മധുര", "Madurai", "ഇന്ത്യ / പ്രധാന നഗരം", "Tamil Nadu", "പ്രധാന നഗരം", "Madurai", 9.9252, 78.1198, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_ixe", "മംഗളൂരു", "Mangaluru", "ഇന്ത്യ / പ്രധാന നഗരം", "Karnataka", "തീരദേശ നഗരം", "Dakshina Kannada", 12.9141, 74.8560, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_mys", "മൈസൂരു", "Mysuru", "ഇന്ത്യ / പ്രധാന നഗരം", "Karnataka", "പ്രധാന നഗരം", "Mysuru", 12.2958, 76.6394, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_ccu", "കൊൽക്കത്ത", "Kolkata", "ഇന്ത്യ / പ്രധാന നഗരം", "West Bengal", "മെട്രോ നഗരം", "Kolkata", 22.5726, 88.3639, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_pnq", "പൂനെ", "Pune", "ഇന്ത്യ / പ്രധാന നഗരം", "Maharashtra", "പ്രധാന നഗരം", "Pune", 18.5204, 73.8567, "Asia/Kolkata", 5.5),
+        KeralaLocation("ind_goi", "ഗോവ (പനാജി)", "Goa (Panaji)", "ഇന്ത്യ / പ്രധാന നഗരം", "Goa", "സംസ്ഥാന തലസ്ഥാനം", "North Goa", 15.4909, 73.8278, "Asia/Kolkata", 5.5),
+        KeralaLocation("gulf_dxb", "ദുബായ്", "Dubai", "ഗൾഫ് / വിദേശ നഗരം", "UAE", "വിദേശ നഗരം", "UAE (UTC+4)", 25.2048, 55.2708, "Asia/Dubai", 4.0),
+        KeralaLocation("gulf_auh", "അബുദാബി", "Abu Dhabi", "ഗൾഫ് / വിദേശ നഗരം", "UAE", "വിദേശ നഗരം", "UAE (UTC+4)", 24.4539, 54.3773, "Asia/Dubai", 4.0),
+        KeralaLocation("gulf_doh", "ദോഹ", "Doha", "ഗൾഫ് / വിദേശ നഗരം", "Qatar", "വിദേശ നഗരം", "Qatar (UTC+3)", 25.2854, 51.5310, "Asia/Qatar", 3.0),
+        KeralaLocation("gulf_mct", "മസ്കത്ത്", "Muscat", "ഗൾഫ് / വിദേശ നഗരം", "Oman", "വിദേശ നഗരം", "Oman (UTC+4)", 23.5880, 58.3829, "Asia/Muscat", 4.0),
+        KeralaLocation("gulf_ruh", "റിയാദ്", "Riyadh", "ഗൾഫ് / വിദേശ നഗരം", "Saudi Arabia", "വിദേശ നഗരം", "KSA (UTC+3)", 24.7136, 46.6753, "Asia/Riyadh", 3.0),
+        KeralaLocation("intl_sin", "സിംഗപ്പൂർ", "Singapore", "ഗൾഫ് / വിദേശ നഗരം", "Singapore", "വിദേശ നഗരം", "SGT (UTC+8)", 1.3521, 103.8198, "Asia/Singapore", 8.0),
+        KeralaLocation("intl_lon", "ലണ്ടൻ", "London", "ഗൾഫ് / വിദേശ നഗരം", "UK", "വിദേശ നഗരം", "GMT (UTC+0)", 51.5072, -0.1276, "Europe/London", 0.0)
+    )
+
     fun searchLocations(query: String, districtFilter: String? = null): List<KeralaLocation> {
         val trimmed = query.trim().lowercase()
         return allLocations.filter { loc ->
@@ -219,5 +241,27 @@ object KeralaLocationDatabase {
                 loc.talukMalayalam.lowercase().contains(trimmed) ||
                 loc.categoryMalayalam.lowercase().contains(trimmed)
         }
+    }
+
+    fun searchAllLocations(query: String, districtFilter: String? = null): List<KeralaLocation> {
+        if (districtFilter == "INDIA_GULF") {
+            val trimmed = query.trim().lowercase()
+            return if (trimmed.isEmpty()) majorIndianAndGulfLocations else majorIndianAndGulfLocations.filter { loc ->
+                loc.nameMalayalam.lowercase().contains(trimmed) ||
+                    loc.nameEnglish.lowercase().contains(trimmed) ||
+                    loc.districtEnglish.lowercase().contains(trimmed)
+            }
+        }
+        val keralaMatches = searchLocations(query, districtFilter)
+        if (districtFilter.isNullOrBlank() && query.trim().isNotEmpty()) {
+            val trimmed = query.trim().lowercase()
+            val outsideMatches = majorIndianAndGulfLocations.filter { loc ->
+                loc.nameMalayalam.lowercase().contains(trimmed) ||
+                    loc.nameEnglish.lowercase().contains(trimmed) ||
+                    loc.districtEnglish.lowercase().contains(trimmed)
+            }
+            return keralaMatches + outsideMatches
+        }
+        return keralaMatches
     }
 }

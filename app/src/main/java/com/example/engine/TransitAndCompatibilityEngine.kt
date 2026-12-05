@@ -20,11 +20,16 @@ object TransitAndCompatibilityEngine {
         lagnaRashi: Rashi,
         currentMaha: MahadashaPeriod,
         currentAntar: AntardashaPeriod,
-        transitYear: Int = 2026,
-        transitMonth: Int = 9,
-        transitDay: Int = 27
+        transitYear: Int? = null,
+        transitMonth: Int? = null,
+        transitDay: Int? = null
     ): TransitAnalysisReport {
-        val jdTransit = AstronomicalEphemerisEngine.toJulianDay(transitYear, transitMonth, transitDay, 12, 0, 0, 5.5)
+        val nowIst = Calendar.getInstance(TimeZone.getTimeZone("GMT+05:30"))
+        val tYear = transitYear ?: nowIst.get(Calendar.YEAR)
+        val tMonth = transitMonth ?: (nowIst.get(Calendar.MONTH) + 1)
+        val tDay = transitDay ?: nowIst.get(Calendar.DAY_OF_MONTH)
+
+        val jdTransit = AstronomicalEphemerisEngine.toJulianDay(tYear, tMonth, tDay, 12, 0, 0, 5.5)
         val ayanamsa = AstronomicalEphemerisEngine.calculateLahiriAyanamsa(jdTransit)
 
         val favorableFromMoonMap = mapOf(
@@ -53,14 +58,18 @@ object TransitAndCompatibilityEngine {
             val isFav = favorableFromMoonMap[planet]?.contains(houseFromMoon) == true
             val classification = when {
                 isFav -> PeriodClassification.FAVORABLE
-                houseFromMoon in listOf(4, 8, 12) -> PeriodClassification.CHALLENGING
+                houseFromMoon in listOf(4, 6, 8, 12) || (planet == Planet.SATURN && houseFromMoon in listOf(1, 2, 4, 7, 8, 10, 12)) ->
+                    PeriodClassification.CHALLENGING
                 else -> PeriodClassification.MIXED
             }
 
-            val effectMal = if (isFav) {
-                "${planet.malayalamName} ഇപ്പോൾ അനുകൂലമായ നിലയിൽ സഞ്ചരിക്കുന്നതിനാൽ തൊഴിൽ ധനം കുടുംബം എന്നീ കാര്യങ്ങളിൽ നല്ല ഫലങ്ങളും പുരോഗതിയും ലഭിക്കും"
-            } else {
-                "${planet.malayalamName} ഇപ്പോൾ സഞ്ചരിക്കുന്ന നിലയനുസരിച്ച് കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി ക്ഷമയോടെയും ശ്രദ്ധയോടെയും പ്രവർത്തിക്കുന്നത് നല്ലതാണ്"
+            val effectMal = when (classification) {
+                PeriodClassification.FAVORABLE ->
+                    "${planet.malayalamName} കൂറിൽ നിന്ന് $houseFromMoon-ാം ഭാവമായ ${rashi.malayalamName} രാശിയിൽ അനുകൂലമായി സഞ്ചരിക്കുന്നതിനാൽ നല്ല പുരോഗതി നൽകും"
+                PeriodClassification.MIXED ->
+                    "${planet.malayalamName} കൂറിൽ നിന്ന് $houseFromMoon-ാം ഭാവമായ ${rashi.malayalamName} രാശിയിൽ സമ്മിശ്ര ഫലമാണ് നൽകുന്നത് പരിശ്രമം വേണ്ടിവരും"
+                PeriodClassification.CHALLENGING ->
+                    "${planet.malayalamName} കൂറിൽ നിന്ന് $houseFromMoon-ാം ഭാവമായ ${rashi.malayalamName} രാശിയിൽ പ്രതികൂലമായി സഞ്ചരിക്കുന്നതിനാൽ തടസ്സങ്ങൾക്കും മനഃസമ്മർദ്ദത്തിനും സാധ്യതയുണ്ട് ജാഗ്രത വേണം"
             }
 
             PlanetTransitItem(
@@ -83,35 +92,45 @@ object TransitAndCompatibilityEngine {
         val ketuItem = items.first { it.planet == Planet.KETU }
 
         val jupiterDetailed = when (jupItem.houseFromMoon) {
-            2, 5, 7, 9, 11 -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരം നിങ്ങൾക്ക് വളരെ അനുകൂലമാണ് നല്ല ഗുരുബലം ഉള്ളതിനാൽ തൊഴിൽ ഉയർച്ച സാമ്പത്തിക നേട്ടം കുടുംബത്തിൽ മംഗളകർമ്മങ്ങൾ പഠനവിജയം എന്നിവയ്ക്ക് മികച്ച സമയമാണ്"
-            1, 3, 4, 10 -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരം സമ്മിശ്ര ഫലങ്ങൾ നൽകുന്നു പുതിയ ഉത്തരവാദിത്തങ്ങളും കഠിനാധ്വാനത്തിലൂടെയുള്ള വിജയവും പ്രതീക്ഷിക്കാം"
-            else -> "വ്യാഴത്തിന്റെ ഇപ്പോഴത്തെ സഞ്ചാരമനുസരിച്ച് സാമ്പത്തിക ഇടപാടുകളിലും തൊഴിൽ തീരുമാനങ്ങളിലും അല്പം കൂടുതൽ ശ്രദ്ധയും ഈശ്വരപ്രാർത്ഥനയും പുലർത്തുന്നത് നല്ലതാണ്"
+            2, 5, 7, 9, 11 -> "വ്യാഴം ${jupItem.transitRashi.malayalamName} രാശിയിൽ (കൂറിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവം) ശക്തമായ ഗുരുബലം നൽകുന്നു തൊഴിൽ ഉയർച്ച ധനവരവ് മംഗളകർമ്മങ്ങൾ എന്നിവയ്ക്ക് വളരെ അനുകൂലമാണ്"
+            1, 3, 4, 10 -> "വ്യാഴം കൂറിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ഭാവത്തിൽ സമ്മിശ്ര ഫലമാണ് നൽകുന്നത് അധ്വാനത്തിനനുസരിച്ചുള്ള പുരോഗതിയേ ഉണ്ടാകൂ"
+            else -> "സത്യസന്ധമായ വ്യാഴഗോചര മുന്നറിയിപ്പ് വ്യാഴം കൂറിൽ നിന്ന് ${jupItem.houseFromMoon}-ാം ദുസ്ഥാനത്തിലായതിനാൽ ഗുരുബലം കുറവാണ് സാമ്പത്തിക നഷ്ടം സ്ഥാനമാറ്റം പ്രതീക്ഷിച്ച കാര്യങ്ങളിലെ കാലതാമസം എന്നിവയ്ക്കെതിരെ കർശന ജാഗ്രത പാലിക്കണം"
         }
 
         val saturnPhaseName = when (satItem.houseFromMoon) {
-            12, 1, 2 -> "ഏഴരശ്ശനി കാലഘട്ടം"
-            4, 7, 10 -> "കണ്ടകശ്ശനി കാലഘട്ടം"
-            8 -> "അഷ്ടമശ്ശനി കാലഘട്ടം"
-            3, 6, 11 -> "അനുകൂല ശനി കാലഘട്ടം"
-            else -> "സാധാരണ ശനി കാലഘട്ടം"
+            12 -> "ഏഴരശ്ശനി ഒന്നാം ഘട്ടം (12-ാം ഭാവം)"
+            1 -> "ഏഴരശ്ശനി ജന്മശ്ശനി ഘട്ടം (1-ാം ഭാവം)"
+            2 -> "ഏഴരശ്ശനി അവസാന ഘട്ടം (2-ാം ഭാവം)"
+            4, 7, 10 -> "കണ്ടകശ്ശനി കാലഘട്ടം (${satItem.houseFromMoon}-ാം ഭാവം)"
+            8 -> "അഷ്ടമശ്ശനി കാലഘട്ടം (8-ാം ഭാവം)"
+            3, 6, 11 -> "അനുകൂല ശനി കാലഘട്ടം (${satItem.houseFromMoon}-ാം ഭാവം)"
+            else -> "സാധാരണ ശനി കാലഘട്ടം (${satItem.houseFromMoon}-ാം ഭാവം)"
         }
 
         val saturnDetailed = when (satItem.houseFromMoon) {
-            3, 6, 11 -> "ശനിയുടെ ഇപ്പോഴത്തെ സഞ്ചാരം വളരെ അനുകൂലമാണ് തൊഴിലിൽ സ്ഥിരതയും കഠിനാധ്വാനത്തിന് അർഹമായ പ്രതിഫലവും സാമ്പത്തിക നേട്ടവും ഈ സമയത്ത് ലഭിക്കും"
-            12, 1, 2, 4, 7, 8, 10 -> "$saturnPhaseName ആയതിനാൽ ഭയപ്പെടേണ്ടതില്ല സത്യസന്ധതയും കഠിനാധ്വാനവും ക്ഷമയും പാലിക്കുന്നവർക്ക് ഈ കാലഘട്ടത്തിൽ നല്ല അനുഭവസമ്പത്തും ക്രമേണയുള്ള ഉയർച്ചയും ലഭിക്കും"
-            else -> "ശനിയുടെ ഇപ്പോഴത്തെ സഞ്ചാരം തൊഴിൽ രംഗത്ത് സ്ഥിരോത്സാഹത്തോടെ പ്രവർത്തിക്കാൻ സഹായിക്കുന്നു"
+            3, 6, 11 -> "ശനി ${satItem.transitRashi.malayalamName} രാശിയിൽ (കൂറിൽ നിന്ന് ${satItem.houseFromMoon}-ാം ഭാവം) അത്യന്തം അനുകൂലമാണ് ശത്രുജയം തൊഴിൽ സ്ഥിരത കടബാധ്യതകളിൽ നിന്നുള്ള മോചനം സാമ്പത്തിക നേട്ടം എന്നിവ പ്രതീക്ഷിക്കാം"
+            8 -> "സത്യസന്ധമായ ശനി മുന്നറിയിപ്പ് ഇത് കടുത്ത $saturnPhaseName ആണ് തൊഴിലിൽ മന്ദഗതിയും അപ്രതീക്ഷിത പ്രതിസന്ധികളും ആരോഗ്യ ക്ഷീണവും മാനസിക സമ്മർദ്ദവും സാമ്പത്തിക ഞെരുക്കവും നേരിടാൻ സാധ്യതയുണ്ട് വലിയ റിസ്കുകളും കടം വാങ്ങലും പൂർണ്ണമായി ഒഴിവാക്കുക"
+            12, 1, 2, 4, 7, 10 -> "സത്യസന്ധമായ ശനി വിലയിരുത്തൽ നിങ്ങൾക്ക് ഇപ്പോൾ $saturnPhaseName നടക്കുകയാണ് അധ്വാനഭാരം വർദ്ധിക്കാനും കാര്യങ്ങൾക്ക് കാലതാമസം നേരിടാനും ചെലവുകൾ ഉയരാനും കുടുംബ-തൊഴിൽ രംഗത്ത് സമ്മർദ്ദം അനുഭവപ്പെടാനും ഇടയുണ്ട് തികഞ്ഞ ക്ഷമയും അച്ചടക്കവും പാലിച്ചാൽ മാത്രമേ നഷ്ടങ്ങൾ ഒഴിവാക്കാനാകൂ"
+            else -> "ശനി കൂറിൽ നിന്ന് ${satItem.houseFromMoon}-ാം ഭാവത്തിലായതിനാൽ മിതമായ പുരോഗതി പ്രതീക്ഷിക്കാം കൃത്യനിഷ്ഠ പാലിക്കുക"
         }
 
-        val rahuKetuDetailed = "രാഹുവിന്റെയും കേതുവിന്റെയും ഇപ്പോഴത്തെ സഞ്ചാരമനുസരിച്ച് പ്രധാന കാര്യങ്ങളിൽ തിടുക്കം ഒഴിവാക്കി ആലോചിച്ച് തീരുമാനങ്ങൾ എടുക്കുന്നത് ഗുണം ചെയ്യും"
-
-        val combinedMal = if (jupItem.isFavorableFromMoon || satItem.isFavorableFromMoon) {
-            "ഇപ്പോഴത്തെ ദശാകാലവും ഗ്രഹങ്ങളുടെ സഞ്ചാരവും ഒത്തുനോക്കുമ്പോൾ നിങ്ങളുടെ പരിശ്രമങ്ങൾക്ക് വേഗത്തിൽ നല്ല ഫലം ലഭിക്കുന്ന അനുകൂല സമയമാണ്"
+        val rahuKetuDetailed = if (rahuItem.isFavorableFromMoon) {
+            "രാഹു കൂറിൽ നിന്ന് ${rahuItem.houseFromMoon}-ാം ഭാവത്തിൽ അനുകൂലമായതിനാൽ ധൈര്യവും അപ്രതീക്ഷിത നേട്ടങ്ങളും നൽകാം എന്നാൽ കേതു ${ketuItem.houseFromMoon}-ൽ ആയതിനാൽ ആലോചിച്ച് തീരുമാനങ്ങൾ എടുക്കുക"
         } else {
-            "ഇപ്പോഴത്തെ സമയത്ത് എല്ലാ കാര്യങ്ങളും ക്ഷമയോടും വ്യക്തമായ ആസൂത്രണത്തോടും കൂടി ചെയ്യുന്നത് തടസ്സങ്ങൾ ഒഴിവാക്കി വിജയം നേടാൻ സഹായിക്കും"
+            "രാഹു കൂറിൽ നിന്ന് ${rahuItem.houseFromMoon}-ാം ഭാവത്തിലും കേതു ${ketuItem.houseFromMoon}-ാം ഭാവത്തിലുമായി നിൽക്കുന്നതിനാൽ ആശയക്കുഴപ്പവും തെറ്റായ തീരുമാനങ്ങളും സാമ്പത്തിക അശ്രദ്ധയും ഒഴിവാക്കാൻ പ്രത്യേകം ശ്രദ്ധിക്കണം"
+        }
+
+        val combinedMal = when {
+            jupItem.isFavorableFromMoon && satItem.isFavorableFromMoon && currentAntar.classification == PeriodClassification.FAVORABLE ->
+                "ദശാ-അപഹാരവും വ്യാഴ-ശനി ഗോചരങ്ങളും ഒരുപോലെ ശക്തമായതിനാൽ ജീവിതത്തിൽ വലിയ ഉയർച്ചയും ഭാഗ്യാനുഭവങ്ങളും ലഭിക്കുന്ന മികച്ച കാലഘട്ടമാണ്"
+            currentAntar.classification == PeriodClassification.CHALLENGING && (!jupItem.isFavorableFromMoon || satItem.houseFromMoon in listOf(1, 8, 12)) ->
+                "സത്യസന്ധമായ സംയുക്ത വിലയിരുത്തൽ നിലവിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരവും ഗോചര സ്ഥിതിയും പ്രതികൂലമായതിനാൽ ഇപ്പോൾ സുരക്ഷിതമായ തീരുമാനങ്ങൾക്ക് മാത്രം പ്രാധാന്യം നൽകണം സാഹസിക നിക്ഷേപങ്ങളും ജോലിമാറ്റങ്ങളും ഒഴിവാക്കുക"
+            else ->
+                "ദശാബലവും ഗോചരബലവും സമ്മിശ്രമായി പ്രവർത്തിക്കുന്നതിനാൽ ശക്തമായ മേഖലകളിൽ ശ്രദ്ധ കേന്ദ്രീകരിച്ചും കരുതലോടെയും മുന്നോട്ട് പോയാൽ സ്ഥിരത കൈവരിക്കാം"
         }
 
         return TransitAnalysisReport(
-            calculationDateFormatted = String.format(Locale.US, "%02d/%02d/%04d", transitDay, transitMonth, transitYear),
+            calculationDateFormatted = String.format(Locale.US, "%02d/%02d/%04d", tDay, tMonth, tYear),
             planetTransits = items,
             jupiterTransitDetailedMal = jupiterDetailed,
             saturnTransitDetailedMal = saturnDetailed,
@@ -586,6 +605,27 @@ object TransitAndCompatibilityEngine {
         val sanitizedCurrentAntar = sanitizedCurrentMaha.antardashas.find { it.isCurrent } ?: sanitizedCurrentMaha.antardashas.first()
         val sanitizedCurrentPraty = sanitizedCurrentAntar.pratyantardashas.find { it.isCurrent } ?: sanitizedCurrentAntar.pratyantardashas.first()
 
+        val dailyMuhurtha = calculateDailyMuhurthaTimings(
+            birthData = birthData,
+            janmaNakshatra = janmaNakshatra,
+            chandraRashi = chandraRashi
+        )
+
+        val scorecard = buildHoroscopeScorecard(
+            bhavas = bhavas,
+            planetsMap = planetsMap,
+            currentMaha = sanitizedCurrentMaha,
+            currentAntar = sanitizedCurrentAntar,
+            transitReport = transitReport,
+            lifeReports = lifeReports
+        )
+
+        val personalGuidance = buildPersonalGuidanceProfile(
+            lagnaRashi = lagnaRashi,
+            planetsMap = planetsMap,
+            bhavas = bhavas
+        )
+
         return CompleteJathakamReport(
             birthData = birthData,
             lagnaRashi = lagnaRashi,
@@ -629,7 +669,269 @@ object TransitAndCompatibilityEngine {
             lifeTimeline = lifeTimeline.map { it.sanitized() },
             periodicHoroscope = periodicHoroscope.sanitized(),
             muhurthamList = muhurthamList,
-            validationSummary = validationSummary
+            validationSummary = validationSummary,
+            scorecard = scorecard,
+            dailyMuhurtha = dailyMuhurtha,
+            personalGuidance = personalGuidance
+        )
+    }
+
+    fun calculateDailyMuhurthaTimings(
+        birthData: BirthData,
+        janmaNakshatra: Nakshatra,
+        chandraRashi: Rashi
+    ): DailyMuhurthaTimings {
+        val now = Calendar.getInstance(TimeZone.getTimeZone("GMT+05:30"))
+        val year = now.get(Calendar.YEAR)
+        val month = now.get(Calendar.MONTH) + 1
+        val day = now.get(Calendar.DAY_OF_MONTH)
+        val dowIdx = (now.get(Calendar.DAY_OF_WEEK) - 1).coerceIn(0, 6) // 0=Sun..6=Sat
+
+        val jdToday = AstronomicalEphemerisEngine.toJulianDay(year, month, day, 8, 0, 0, birthData.timezoneOffsetHours)
+        val ayanamsaToday = AstronomicalEphemerisEngine.calculateLahiriAyanamsa(jdToday)
+        val (todayMoonLon, _) = AstronomicalEphemerisEngine.computeSiderealPlanet(Planet.MOON, jdToday, ayanamsaToday)
+
+        val todayNakIdx = floor(todayMoonLon / (360.0 / 27.0)).toInt().coerceIn(0, 26)
+        val todayNak = Nakshatra.fromIndex(todayNakIdx)
+        val todayRashiIdx = floor(todayMoonLon / 30.0).toInt().coerceIn(0, 11)
+        val todayRashi = Rashi.fromIndex(todayRashiIdx)
+
+        val taraNum = (((todayNak.index - janmaNakshatra.index + 27) % 27) % 9) + 1
+        val (taraName, taraGood, taraVerdict) = when (taraNum) {
+            1 -> Triple("ജന്മതാര", false, "സമ്മിശ്രം — മാനസിക-ശാരീരിക ശ്രദ്ധ പുലർത്തണം")
+            2 -> Triple("സമ്പത്ത് താര", true, "അനുകൂലം — ധനലാഭത്തിനും പുതിയ കാര്യങ്ങൾക്കും ഉത്തമം")
+            3 -> Triple("വിപത്ത് താര", false, "പ്രതികൂലം — പ്രധാന തീരുമാനങ്ങളും യാത്രകളും സൂക്ഷിക്കുക")
+            4 -> Triple("ക്ഷേമ താര", true, "അനുകൂലം — സുരക്ഷിതവും സമാധാനപരവുമായ ദിനം")
+            5 -> Triple("പ്രത്യക്ക് താര", false, "പ്രതികൂലം — തടസ്സങ്ങൾക്കും വാഗ്വാദങ്ങൾക്കും സാധ്യത")
+            6 -> Triple("സാധന താര", true, "അത്യുത്തമം — കഠിനാധ്വാനം ലക്ഷ്യത്തിൽ എത്തും")
+            7 -> Triple("നൈധന താര", false, "അതീവ പ്രതികൂലം — പ്രധാന ചടങ്ങുകളും വലിയ ഇടപാടുകളും ഒഴിവാക്കുക")
+            8 -> Triple("മിത്ര താര", true, "അനുകൂലം — സൗഹൃദവും സഹകരണവും ലഭിക്കും")
+            else -> Triple("പരമമിത്ര താര", true, "അത്യുത്തമം — സർവ്വകാര്യ വിജയം")
+        }
+
+        val chandraHouse = ((todayRashi.index - chandraRashi.index + 12) % 12) + 1
+        val chandraVerdict = when (chandraHouse) {
+            8 -> "അഷ്ടമചന്ദ്രൻ ($chandraHouse-ാം ഭാവം) — ഇന്ന് വലിയ റിസ്കുകളും തർക്കങ്ങളും ഒഴിവാക്കുക"
+            4, 12 -> "$chandraHouse-ാം ചന്ദ്രൻ — ചെലവുകളും മാനസിക പിരിമുറുക്കവും ശ്രദ്ധിക്കുക"
+            1, 3, 6, 7, 10, 11 -> "$chandraHouse-ാം ചന്ദ്രൻ — അനുകൂല ചന്ദ്രബലം"
+            else -> "$chandraHouse-ാം ചന്ദ്രൻ — സമ്മിശ്ര ചന്ദ്രബലം"
+        }
+
+        val weekdaysMal = listOf("ഞായർ", "തിങ്കൾ", "ചൊവ്വ", "ബുധൻ", "വ്യാഴം", "വെള്ളി", "ശനി")
+        val rahuKalams = listOf(
+            "04:30 PM - 06:00 PM", "07:30 AM - 09:00 AM", "03:00 PM - 04:30 PM",
+            "12:00 PM - 01:30 PM", "01:30 PM - 03:00 PM", "10:30 AM - 12:00 PM", "09:00 AM - 10:30 AM"
+        )
+        val yamagandams = listOf(
+            "12:00 PM - 01:30 PM", "10:30 AM - 12:00 PM", "09:00 AM - 10:30 AM",
+            "07:30 AM - 09:00 AM", "06:00 AM - 07:30 AM", "03:00 PM - 04:30 PM", "01:30 PM - 03:00 PM"
+        )
+        val gulikaKalams = listOf(
+            "03:00 PM - 04:30 PM", "01:30 PM - 03:00 PM", "12:00 PM - 01:30 PM",
+            "10:30 AM - 12:00 PM", "09:00 AM - 10:30 AM", "07:30 AM - 09:00 AM", "06:00 AM - 07:30 AM"
+        )
+
+        return DailyMuhurthaTimings(
+            dateFormatted = String.format(Locale.US, "%02d/%02d/%04d", day, month, year),
+            weekdayMal = weekdaysMal[dowIdx],
+            todayNakshatraMal = todayNak.malayalamName,
+            todayChandraRashiMal = todayRashi.malayalamName,
+            tarabalaNumber = taraNum,
+            tarabalaNameMal = taraName,
+            tarabalaIsGood = taraGood,
+            tarabalaVerdictMal = taraVerdict,
+            chandrabalaHouse = chandraHouse,
+            chandrabalaVerdictMal = chandraVerdict,
+            rahuKalam = rahuKalams[dowIdx],
+            yamagandam = yamagandams[dowIdx],
+            gulikaKalam = gulikaKalams[dowIdx],
+            abhijitMuhurtham = if (dowIdx == 3) "ബുധനാഴ്ച അഭിജിത്ത് ഒഴിവാക്കാറുണ്ട്" else "11:58 AM - 12:46 PM"
+        )
+    }
+
+    private fun buildHoroscopeScorecard(
+        bhavas: List<BhavaInfo>,
+        planetsMap: Map<Planet, PlanetPosition>,
+        currentMaha: MahadashaPeriod,
+        currentAntar: AntardashaPeriod,
+        transitReport: TransitAnalysisReport,
+        lifeReports: Map<String, LifeDomainReport>
+    ): List<HoroscopeScorecardItem> {
+        fun houseScore(h: Int, domainClass: PeriodClassification?): Int {
+            val base = bhavas.find { it.houseNumber == h }?.bhavaStrengthScore ?: 60
+            return when (domainClass) {
+                PeriodClassification.FAVORABLE -> (base + 6).coerceIn(58, 94)
+                PeriodClassification.MIXED -> base.coerceIn(46, 67)
+                PeriodClassification.CHALLENGING -> (base - 18).coerceIn(28, 49)
+                null -> base
+            }
+        }
+
+        val careerReport = lifeReports["career"]!!
+        val financeReport = lifeReports["finance"]!!
+        val marriageReport = lifeReports["marriage"]!!
+        val healthReport = lifeReports["health"]!!
+
+        val dashaScore = when (currentAntar.classification) {
+            PeriodClassification.FAVORABLE -> if (currentMaha.classification == PeriodClassification.FAVORABLE) 84 else 72
+            PeriodClassification.MIXED -> 56
+            PeriodClassification.CHALLENGING -> if (currentMaha.classification == PeriodClassification.CHALLENGING) 34 else 43
+        }
+        val jupSatFav = transitReport.planetTransits.filter {
+            it.planet == Planet.JUPITER || it.planet == Planet.SATURN
+        }.count { it.isFavorableFromMoon }
+        val satItem = transitReport.planetTransits.firstOrNull { it.planet == Planet.SATURN }
+        val satPenalty = if (satItem != null && satItem.houseFromMoon in listOf(1, 2, 4, 7, 8, 10, 12)) 14 else 0
+        val transitScore = (52 + (jupSatFav * 16) - satPenalty).coerceIn(28, 90)
+        val transitClass = when {
+            transitScore >= 64 -> PeriodClassification.FAVORABLE
+            transitScore <= 46 -> PeriodClassification.CHALLENGING
+            else -> PeriodClassification.MIXED
+        }
+
+        fun shortVerdict(cls: PeriodClassification, fav: String, mix: String, chal: String): String = when (cls) {
+            PeriodClassification.FAVORABLE -> fav
+            PeriodClassification.MIXED -> mix
+            PeriodClassification.CHALLENGING -> chal
+        }
+
+        return listOf(
+            HoroscopeScorecardItem(
+                id = "career_score",
+                titleMalayalam = "കരിയർ & ഉദ്യോഗം",
+                scorePercent = houseScore(10, careerReport.classification),
+                classification = careerReport.classification,
+                honestVerdictMal = shortVerdict(careerReport.classification, "ഉയർച്ചയും സ്ഥിരതയും ശക്തമാണ്", "അധ്വാനത്തിലൂടെ സ്ഥിരത നിലനിർത്താം", "സമ്മർദ്ദവും തൊഴിൽ തടസ്സങ്ങളും ശ്രദ്ധിക്കണം")
+            ),
+            HoroscopeScorecardItem(
+                id = "finance_score",
+                titleMalayalam = "ധനം & സമ്പാദ്യം",
+                scorePercent = houseScore(2, financeReport.classification),
+                classification = financeReport.classification,
+                honestVerdictMal = shortVerdict(financeReport.classification, "വരവും നിക്ഷേപ വളർച്ചയും നല്ലത്", "വരവും ചെലവും സമനിലയിൽ", "ചെലവുകളും കടബാധ്യതയും നിയന്ത്രിക്കണം")
+            ),
+            HoroscopeScorecardItem(
+                id = "marriage_score",
+                titleMalayalam = "വിവാഹം & കുടുംബം",
+                scorePercent = houseScore(7, marriageReport.classification),
+                classification = marriageReport.classification,
+                honestVerdictMal = shortVerdict(marriageReport.classification, "ദാമ്പത്യ-കുടുംബ ഐക്യം അനുകൂലം", "പരസ്പര വിട്ടുവീഴ്ച അനിവാര്യം", "ദോഷസൂചനയുണ്ട് പൊരുത്തം കർശനമാക്കണം")
+            ),
+            HoroscopeScorecardItem(
+                id = "health_score",
+                titleMalayalam = "ആരോഗ്യം & ഉന്മേഷം",
+                scorePercent = houseScore(1, healthReport.classification),
+                classification = healthReport.classification,
+                honestVerdictMal = shortVerdict(healthReport.classification, "ശാരീരിക കരുത്തും ഉന്മേഷവും", "സമ്മർദ്ദവും ദിനചര്യയും നിയന്ത്രിക്കുക", "ക്ഷീണത്തിനും ആരോഗ്യ കരുതലിനും മുൻഗണന")
+            ),
+            HoroscopeScorecardItem(
+                id = "dasha_score",
+                titleMalayalam = "ഇപ്പോഴത്തെ ദശാ-അപഹാരം",
+                scorePercent = dashaScore,
+                classification = currentAntar.classification,
+                honestVerdictMal = shortVerdict(currentAntar.classification, "${currentAntar.antardashaLord.malayalamName} അപഹാരം ശക്തമായ പിന്തുണ", "മിതമായ പുരോഗതി — ക്ഷമ പാലിക്കുക", "${currentAntar.antardashaLord.malayalamName} അപഹാരം പ്രതികൂലമാണ് ജാഗ്രത")
+            ),
+            HoroscopeScorecardItem(
+                id = "transit_score",
+                titleMalayalam = "ഇന്നത്തെ ഗോചര ബലം",
+                scorePercent = transitScore,
+                classification = transitClass,
+                honestVerdictMal = shortVerdict(transitClass, "വ്യാഴ-ശനി ഗോചര പിന്തുണ ഉണ്ട്", "സമ്മിശ്ര ഗോചര കാലം", "ശനി/വ്യാഴ ഗോചരത്തിൽ കരുതൽ വേണം")
+            )
+        )
+    }
+
+    private fun buildPersonalGuidanceProfile(
+        lagnaRashi: Rashi,
+        planetsMap: Map<Planet, PlanetPosition>,
+        bhavas: List<BhavaInfo>
+    ): PersonalGuidanceProfile {
+        val lord1 = lagnaRashi.lord
+        val lord5 = bhavas.first { it.houseNumber == 5 }.lord
+        val lord9 = bhavas.first { it.houseNumber == 9 }.lord
+        val beneficLords = listOf(lord1, lord5, lord9).distinct()
+
+        val lord6 = bhavas.first { it.houseNumber == 6 }.lord
+        val lord8 = bhavas.first { it.houseNumber == 8 }.lord
+        val lord12 = bhavas.first { it.houseNumber == 12 }.lord
+        val dusthanaLords = listOf(lord6, lord8, lord12).distinct().filter { it !in beneficLords }
+
+        val weakestPlanets = Planet.nineGrahas.mapNotNull { planetsMap[it] }
+            .filter { it.dignity in listOf(PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN) || it.isCombust || it.planet in dusthanaLords }
+            .map { it.planet }
+            .distinct()
+
+        fun ratnaFor(p: Planet): String = when (p) {
+            Planet.SUN -> "മാണിക്യം (Ruby — സൂര്യൻ)"
+            Planet.MOON -> "മുത്ത് (Pearl — ചന്ദ്രൻ)"
+            Planet.MARS -> "ചുവന്ന പവിഴം (Red Coral — കുജൻ)"
+            Planet.MERCURY -> "മരതകം (Emerald — ബുധൻ)"
+            Planet.JUPITER -> "പുഷ്യരാഗം (Yellow Sapphire — വ്യാഴം)"
+            Planet.VENUS -> "വജ്രം / വെളുത്ത പുഷ്യരാഗം (Diamond/White Sapphire — ശുക്രൻ)"
+            Planet.SATURN -> "ഇന്ദ്രനീലം (Blue Sapphire — ശനി, വിദഗ്ധ പരിശോധനയ്ക്ക് ശേഷം മാത്രം)"
+            else -> "പുഷ്യരാഗം (Yellow Sapphire — വ്യാഴം)"
+        }
+
+        val primaryBenefic = beneficLords
+            .maxByOrNull { planetsMap[it]?.shadbalaRupas ?: 0.0 } ?: lord1
+
+        val luckyDays = when (primaryBenefic) {
+            Planet.SUN -> "ഞായർ, വ്യാഴം"
+            Planet.MOON -> "തിങ്കൾ, വെള്ളി"
+            Planet.MARS -> "ചൊവ്വ, വ്യാഴം"
+            Planet.MERCURY -> "ബുധൻ, വെള്ളി"
+            Planet.JUPITER -> "വ്യാഴം, തിങ്കൾ"
+            Planet.VENUS -> "വെള്ളി, ബുധൻ"
+            Planet.SATURN -> "ശനി, ബുധൻ"
+            else -> "വ്യാഴം, തിങ്കൾ"
+        }
+        val luckyColors = when (primaryBenefic) {
+            Planet.SUN -> "ചുവപ്പ്, കുങ്കുമം, സ്വർണ്ണനിറം"
+            Planet.MOON -> "തൂവെള്ള, ഇളം നീല, ക്രീം"
+            Planet.MARS -> "ചുവപ്പ്, ഓറഞ്ച്, പവിഴനിറം"
+            Planet.MERCURY -> "പച്ച, ഇളം പച്ച, ചന്ദനനിറം"
+            Planet.JUPITER -> "മഞ്ഞ, ചന്ദനനിറം, ക്രീം"
+            Planet.VENUS -> "വെള്ള, പിങ്ക്, ഇളം നീല"
+            Planet.SATURN -> "കടും നീല, ചാരനിറം"
+            else -> "മഞ്ഞ, വെള്ള"
+        }
+        val luckyDirection = when (lagnaRashi.index % 4) {
+            0 -> "കിഴക്ക് (East)"
+            1 -> "തെക്ക് (South)"
+            2 -> "പടിഞ്ഞാറ് (West)"
+            else -> "വടക്ക് (North)"
+        }
+        val deity = when (lord9) {
+            Planet.SUN -> "ശ്രീ ശിവൻ / ആദിത്യ ഉപാസന"
+            Planet.MOON -> "ശ്രീ പാർവ്വതി / ദേവീ ഉപാസന"
+            Planet.MARS -> "ശ്രീ സുബ്രഹ്മണ്യൻ / ഭദ്രകാളി"
+            Planet.MERCURY -> "ശ്രീ മഹാവിഷ്ണു / ശ്രീകൃഷ്ണൻ"
+            Planet.JUPITER -> "ശ്രീ ദക്ഷിണാമൂർത്തി / ഗുരുവായൂരപ്പൻ"
+            Planet.VENUS -> "ശ്രീ മഹാലക്ഷ്മി / അന്നപൂർണ്ണേശ്വരി"
+            Planet.SATURN -> "ശ്രീ അയ്യപ്പൻ / ശാസ്താവ്"
+            else -> "കുലദൈവം / ഇഷ്ടദേവത"
+        }
+
+        val weakH1 = (bhavas.first { it.houseNumber == 1 }.bhavaStrengthScore) < 55
+        val weakH6 = (bhavas.first { it.houseNumber == 6 }.bhavaStrengthScore) < 55
+        val weakH8 = (bhavas.first { it.houseNumber == 8 }.bhavaStrengthScore) < 55
+        val healthFocus = buildList {
+            if (weakH1) add("പ്രതിരോധശേഷി, തലവേദന/സമ്മർദ്ദം")
+            if (weakH6) add("ദഹനവ്യവസ്ഥ, രക്തസമ്മർദ്ദം/ഷുഗർ")
+            if (weakH8) add("ഉറക്കക്കുറവ്, വിട്ടുമാറാത്ത ക്ഷീണം")
+            if (isEmpty()) add("കൃത്യമായ വ്യായാമം, മിതഭക്ഷണം, വാർഷിക മെഡിക്കൽ ചെക്കപ്പ്")
+        }.joinToString(" • ")
+
+        return PersonalGuidanceProfile(
+            beneficialPlanetsMal = beneficLords.joinToString(", ") { it.malayalamName },
+            challengingPlanetsMal = if (weakestPlanets.isEmpty()) "പ്രത്യേക കടുത്ത ദോഷഗ്രഹങ്ങളില്ല" else weakestPlanets.take(4).joinToString(", ") { it.malayalamName },
+            luckyRatnaMal = "${ratnaFor(primaryBenefic)} — (6, 8, 12 അധിപ രത്നങ്ങൾ ഒഴിവാക്കുക)",
+            luckyDaysMal = luckyDays,
+            luckyColorsMal = luckyColors,
+            luckyDirectionMal = luckyDirection,
+            worshipDeityMal = deity,
+            healthCareFocusMal = healthFocus,
+            factualVsTraditionalNoteMal = "അറിയിപ്പ്: ഗ്രഹനില, ദശ, ഗോചരം എന്നിവ Swiss Ephemeris ജ്യോതിശാസ്ത്ര ഗണിതമാണ്; രത്നം, ഉപാസന എന്നിവ പരമ്പരാഗത വിശ്വാസ സൂചനകൾ മാത്രമാണ്. ആരോഗ്യ വിഷയങ്ങളിൽ ഡോക്ടറെ സമീപിക്കുക."
         )
     }
 }

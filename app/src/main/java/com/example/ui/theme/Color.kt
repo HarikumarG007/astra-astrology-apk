@@ -3,20 +3,21 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Light-First Professional Kerala Vedic Astrology Palette
-// Warm Sandalwood Ivory Surfaces, Pure White Cards, Temple Bronze & Royal Indigo Accents
-val SandalwoodIvory = Color(0xFFFDFBF6)
-val SandalwoodSurface = Color(0xFFF5EFE2)
+// Warm Sandalwood Daylight Canvas, Pure White Elevated Cards, Temple Bronze & Royal Indigo Accents
+val SandalwoodIvory = Color(0xFFFAF6EE)
+val SandalwoodSurface = Color(0xFFF3ECE0)
 val SandalwoodCard = Color(0xFFFFFFFF)
-val DeepBronze = Color(0xFF7A4E0D)
-val DeepBronzeDark = Color(0xFF543404)
-val AmberGoldSoft = Color(0xFFFEF1D2)
-val RoyalIndigo = Color(0xFF1E3A63)
-val RoyalIndigoSoft = Color(0xFFE3ECFA)
+val DeepBronze = Color(0xFF7D4E09)
+val DeepBronzeDark = Color(0xFF4E2F03)
+val AmberGoldSoft = Color(0xFFFEF0CE)
+val RoyalIndigo = Color(0xFF1B3B6F)
+val RoyalIndigoSoft = Color(0xFFE5EEFC)
 val KeralaVermilion = Color(0xFFC83E28)
-val AuspiciousEmerald = Color(0xFF157A6E)
-val MixedAmber = Color(0xFFD98218)
-val CautionCoral = Color(0xFFC94435)
-val LightOutline = Color(0xFFD9CDB8)
+val AuspiciousEmerald = Color(0xFF0F766E)
+val MixedAmber = Color(0xFFB45309)
+val CautionCoral = Color(0xFFB91C1C)
+val CautionCoralSoft = Color(0xFFFDE8E8)
+val LightOutline = Color(0xFFDDD1BA)
 
 // Optional Yin Dark Mode Tokens
 val CosmicNavyDark = Color(0xFF0B101E)

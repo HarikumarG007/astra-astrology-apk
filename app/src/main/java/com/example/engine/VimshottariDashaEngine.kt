@@ -206,34 +206,47 @@ object VimshottariDashaEngine {
         val sPos = planetsMap[subLord] ?: return PeriodClassification.MIXED
 
         var score = 50
-        when (pPos.houseFromLagna) {
-            1, 4, 5, 7, 9, 10, 11 -> score += 14
-            2, 3 -> score += 5
-            6, 8, 12 -> score -= 16
+        fun evaluateLord(pos: PlanetPosition, weight: Double) {
+            val isTrikonaLord = pos.ownedHouses.any { it in listOf(1, 5, 9) }
+            val isKendraLord = pos.ownedHouses.any { it in listOf(4, 7, 10) }
+            val isDusthanaLordOnly = pos.ownedHouses.isNotEmpty() &&
+                pos.ownedHouses.all { it in listOf(6, 8, 12) } && !isTrikonaLord
+
+            if (isTrikonaLord) score += (9 * weight).roundToInt()
+            else if (isKendraLord) score += (5 * weight).roundToInt()
+            if (isDusthanaLordOnly) score -= (10 * weight).roundToInt()
+
+            when (pos.houseFromLagna) {
+                1, 5, 9, 10, 11 -> score += (12 * weight).roundToInt()
+                2, 4, 7 -> score += (6 * weight).roundToInt()
+                3 -> score += (2 * weight).roundToInt()
+                6, 8, 12 -> score -= (15 * weight).roundToInt()
+            }
+            when (pos.dignity) {
+                PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> score += (11 * weight).roundToInt()
+                PlanetaryDignity.GREAT_FRIEND, PlanetaryDignity.FRIEND_SIGN -> score += (4 * weight).roundToInt()
+                PlanetaryDignity.ENEMY_SIGN -> score -= (9 * weight).roundToInt()
+                PlanetaryDignity.DEBILITATED -> score -= (14 * weight).roundToInt()
+                else -> {}
+            }
+            if (pos.isCombust) score -= (8 * weight).roundToInt()
+            if (pos.shadbalaRupas >= 6.0) score += (7 * weight).roundToInt()
+            else if (pos.shadbalaRupas < 4.6) score -= (9 * weight).roundToInt()
+
+            if (pos.ashtakavargaBindus >= 5) score += (4 * weight).roundToInt()
+            else if (pos.ashtakavargaBindus <= 3) score -= (5 * weight).roundToInt()
         }
-        when (sPos.houseFromLagna) {
-            1, 4, 5, 7, 9, 10, 11 -> score += 14
-            2, 3 -> score += 4
-            6, 8, 12 -> score -= 15
-        }
-        when (pPos.dignity) {
-            PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> score += 12
-            PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN -> score -= 12
-            else -> {}
-        }
-        when (sPos.dignity) {
-            PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> score += 12
-            PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN -> score -= 12
-            else -> {}
-        }
-        if (sPos.isCombust) score -= 7
+
+        evaluateLord(pPos, 0.55)
+        evaluateLord(sPos, 0.55)
+
         val relDist = ((sPos.houseFromLagna - pPos.houseFromLagna + 12) % 12) + 1
-        if (relDist == 6 || relDist == 8 || relDist == 12) score -= 10
-        if (relDist == 1 || relDist == 5 || relDist == 9 || relDist == 4 || relDist == 10) score += 8
+        if (relDist in listOf(6, 8, 12)) score -= 14
+        if (relDist in listOf(1, 5, 9, 4, 10)) score += 7
 
         return when {
-            score >= 64 -> PeriodClassification.FAVORABLE
-            score <= 42 -> PeriodClassification.CHALLENGING
+            score >= 63 -> PeriodClassification.FAVORABLE
+            score <= 45 -> PeriodClassification.CHALLENGING
             else -> PeriodClassification.MIXED
         }
     }
@@ -292,26 +305,36 @@ object VimshottariDashaEngine {
         lagnaRashi: Rashi,
         planetsMap: Map<Planet, PlanetPosition>
     ): String {
+        val pos = planetsMap[lord]
+        val placementNote = if (pos != null) {
+            "${lagnaRashi.malayalamName} ലഗ്നത്തിൽ നിന്ന് ${pos.houseFromLagna}-ാം ഭാവമായ ${pos.rashi.malayalamName} രാശിയിൽ ${pos.dignity.malayalam} അവസ്ഥയിലും ${String.format(Locale.US, "%.1f", pos.shadbalaRupas)} രൂപ ഷഡ്ബലത്തോടെയും ${lord.malayalamName} നിൽക്കുന്നു"
+        } else {
+            "${lord.malayalamName} മഹാദശ"
+        }
+        val afflictionNote = buildList {
+            if (pos?.houseFromLagna in listOf(6, 8, 12)) add("${pos?.houseFromLagna}-ാം ദുസ്ഥാന സ്ഥിതി")
+            if (pos?.dignity in listOf(PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN)) add("${pos?.dignity?.malayalam} ബലക്കുറവ്")
+            if (pos?.isCombust == true) add("സൂര്യമൗഢ്യം")
+            if ((pos?.shadbalaRupas ?: 6.0) < 4.8) add("കുറഞ്ഞ ഷഡ്ബലം")
+        }.joinToString(" ")
+
         return when (classification) {
             PeriodClassification.FAVORABLE -> """
-                ${lord.malayalamName} ദശാകാലം പൊതുവെ ജീവിതത്തിൽ നല്ല പുരോഗതിയും സന്തോഷവും നൽകുന്ന അനുകൂല കാലഘട്ടമാണ്
-                തൊഴിൽ രംഗത്ത് പുതിയ അവസരങ്ങളും സ്ഥാനക്കയറ്റവും മേലധികാരികളുടെ അംഗീകാരവും ലഭിക്കും സർക്കാർ ജോലി പി എസ് സി മത്സരപ്പരീക്ഷകൾ എന്നിവയ്ക്ക് ശ്രമിക്കുന്നവർക്ക് ഈ കാലഘട്ടത്തിൽ മികച്ച വിജയം കൈവരിക്കാൻ സാധിക്കും
-                വരുമാനം മെച്ചപ്പെടാനും ഭൂമി വീട് വാഹനം സ്വർണ്ണം എന്നിവ സ്വന്തമാക്കാനും സമ്പാദ്യം വർദ്ധിപ്പിക്കാനും യോഗമുണ്ട്
-                കുടുംബത്തിൽ സമാധാനവും മംഗളകർമ്മങ്ങളും നടക്കും മനസ്സിന് സന്തോഷവും ആത്മവിശ്വാസവും നൽകുന്ന അനുഭവങ്ങൾ ഈ ദശാകാലത്ത് വന്നുചേരും
+                സത്യസന്ധമായ Swiss Ephemeris വിലയിരുത്തൽ $placementNote ആയതിനാൽ ഇത് ജാതകത്തിലെ ശക്തവും അനുകൂലവുമായ മഹാദശയാണ്
+                തൊഴിൽ രംഗത്ത് സ്ഥാനക്കയറ്റവും പുതിയ ഉത്തരവാദിത്തങ്ങളും വരുമാന വർദ്ധനവും പ്രതീക്ഷിക്കാം പി എസ് സി മത്സരപ്പരീക്ഷകൾ ബിസിനസ്സ് വിപുലീകരണം എന്നിവയ്ക്ക് ഈ കാലയളവ് വ്യക്തമായ പിന്തുണ നൽകും
+                ഭൂമി വാഹന നിക്ഷേപങ്ങൾക്കും കുടുംബത്തിൽ മംഗളകർമ്മങ്ങൾക്കും യോഗമുണ്ട് ലഭിക്കുന്ന അവസരങ്ങൾ പാഴാക്കാതെ പ്രയോജനപ്പെടുത്തുക
             """.trimIndent()
 
             PeriodClassification.MIXED -> """
-                ${lord.malayalamName} ദശാകാലം പരിശ്രമത്തിന് അനുസരിച്ച് ഘട്ടംഘട്ടമായി നല്ല ഫലങ്ങൾ ലഭിക്കുന്ന കാലഘട്ടമാണ്
-                തൊഴിൽ രംഗത്ത് ആത്മാർത്ഥമായി പ്രവർത്തിക്കുന്നതിലൂടെ സ്ഥിരതയും പുരോഗതിയും നിലനിർത്താൻ സാധിക്കും മത്സരപ്പരീക്ഷകളിൽ വിജയിക്കാൻ ചിട്ടയായ പഠനവും തുടർച്ചയായ പരിശീലനവും ആവശ്യമാണ്
-                നല്ല വരുമാനം വന്നുചേരുമെങ്കിലും കുടുംബാവശ്യങ്ങൾക്കായുള്ള ചെലവുകളും വർദ്ധിക്കാൻ സാധ്യതയുള്ളതിനാൽ പണം സൂക്ഷിച്ച് കൈകാര്യം ചെയ്യുന്നത് ഗുണം ചെയ്യും
-                കുടുംബാംഗങ്ങളോട് സൗമ്യമായി സംസാരിക്കുന്നതും പ്രധാന തീരുമാനങ്ങൾ എല്ലാവരുമായി ആലോചിച്ച് എടുക്കുന്നതും ജീവിതത്തിൽ സമാധാനം നൽകും
+                സത്യസന്ധമായ Swiss Ephemeris വിലയിരുത്തൽ $placementNote ആയതിനാൽ ഈ മഹാദശ ഗുണദോഷ സമ്മിശ്രമായ ഫലങ്ങളാണ് നൽകുന്നത്
+                തൊഴിൽ രംഗത്ത് കഠിനാധ്വാനം കൂടാതെ പെട്ടെന്നുള്ള ഉയർച്ച പ്രതീക്ഷിക്കരുത് കൃത്യമായ ആസൂത്രണത്തോടെ മുന്നോട്ടുപോയാൽ സ്ഥിരത നിലനിർത്താം
+                സാമ്പത്തികമായി വരുമാനം ഉണ്ടാകുമെങ്കിലും അപ്രതീക്ഷിത ചെലവുകളും ഇടയ്ക്കിടെയുള്ള മനഃസമ്മർദ്ദവും ഒഴിവാക്കാൻ പണം കരുതലോടെ കൈകാര്യം ചെയ്യണം
             """.trimIndent()
 
             PeriodClassification.CHALLENGING -> """
-                ${lord.malayalamName} ദശാകാലത്ത് എല്ലാ കാര്യങ്ങളിലും അല്പം കൂടുതൽ ക്ഷമയും ശ്രദ്ധയും പുലർത്തേണ്ട സമയമാണ്
-                തൊഴിലിടത്തിൽ തിടുക്കത്തിൽ തീരുമാനങ്ങൾ എടുക്കുകയോ ജോലി ഉപേക്ഷിക്കുകയോ ചെയ്യരുത് കഠിനാധ്വാനവും സത്യസന്ധതയും വഴി തടസ്സങ്ങളെ മറികടക്കാൻ സാധിക്കും
-                വലിയ സാമ്പത്തിക ഇടപാടുകൾ വായ്പകൾ മറ്റുള്ളവർക്ക് ജാമ്യം നിൽക്കൽ എന്നിവ ഈ കാലയളവിൽ ഒഴിവാക്കുന്നത് നല്ലതാണ്
-                കുടുംബത്തിൽ തർക്കങ്ങൾ ഒഴിവാക്കി സമാധാനത്തോടെ നീങ്ങുക ദിവസവും അല്പസമയം പ്രാർത്ഥനയ്ക്കായി മാറ്റിവെക്കുന്നത് മനസ്സിന് വലിയ ആശ്വാസവും കരുത്തും നൽകും
+                സത്യസന്ധമായ Swiss Ephemeris മുന്നറിയിപ്പ് $placementNote ആയതിനാൽ ($afflictionNote) ഈ മഹാദശ ശരാശരിയിലും താഴ്ന്നതോ പ്രതികൂലമോ ആയ വെല്ലുവിളികൾ നൽകുന്ന കാലഘട്ടമാണ്
+                തൊഴിലിടത്തിൽ കടുത്ത സമ്മർദ്ദവും മേലധികാരികളുമായുള്ള അഭിപ്രായഭിന്നതയും ജോലിയിലെ കാലതാമസവും ഉണ്ടാകാൻ സാധ്യതയുണ്ട് ഈ ദശാകാലത്ത് റിസ്ക് എടുത്ത് ജോലി ഉപേക്ഷിക്കുകയോ വലിയ ബിസിനസ്സ് മുതൽമുടക്കുകൾ നടത്തുകയോ ചെയ്യരുത്
+                അനാവശ്യ കടബാധ്യതകൾ പണനഷ്ടം ബന്ധങ്ങളിലെ പിരിമുറുക്കം ആരോഗ്യ ശ്രദ്ധക്കുറവ് എന്നിവയ്ക്ക് സാധ്യതയുള്ളതിനാൽ തികഞ്ഞ സാമ്പത്തിക അച്ചടക്കവും ക്ഷമയും ആരോഗ്യ പരിശോധനകളും നിർബന്ധമായി പാലിക്കുക
             """.trimIndent()
         }
     }
@@ -322,42 +345,51 @@ object VimshottariDashaEngine {
         classification: PeriodClassification,
         planetsMap: Map<Planet, PlanetPosition>
     ): List<String> {
+        val aPos = planetsMap[antarLord]
+        val mPos = planetsMap[mahaLord]
+        val relDist = if (aPos != null && mPos != null) ((aPos.houseFromLagna - mPos.houseFromLagna + 12) % 12) + 1 else 1
+        val posDesc = if (aPos != null) {
+            "${antarLord.malayalamName} ${aPos.houseFromLagna}-ാം ഭാവത്തിൽ (${aPos.dignity.malayalam})"
+        } else antarLord.malayalamName
+
         val careerMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "തൊഴിൽ രംഗത്ത് പുതിയ ഉത്തരവാദിത്തങ്ങളും സ്ഥാനക്കയറ്റവും ലഭിക്കാൻ അനുകൂലമായ സമയമാണ് സർക്കാർ ജോലി പി എസ് സി പരീക്ഷകൾ എന്നിവയിൽ നല്ല വിജയം പ്രതീക്ഷിക്കാം"
+                "$posDesc ശക്തമായി നിൽക്കുന്നതിനാൽ തൊഴിൽ രംഗത്ത് മികച്ച പുരോഗതിയും സ്ഥാനക്കയറ്റവും സർക്കാർ പി എസ് സി പരീക്ഷാ വിജയവും പ്രതീക്ഷിക്കാം"
             PeriodClassification.MIXED ->
-                "തൊഴിലിൽ സ്ഥിരത നിലനിർത്താൻ അല്പം കൂടുതൽ പരിശ്രമം ആവശ്യമാണ് പുതിയ ജോലിയിലേക്കോ സംരംഭങ്ങളിലേക്കോ മാറുമ്പോൾ നന്നായി ആലോചിച്ച് തീരുമാനമെടുക്കുക"
+                "$posDesc സമ്മിശ്ര നിലയിലായതിനാൽ തൊഴിലിൽ കഠിനാധ്വാനം വേണ്ടിവരും ആലോചിക്കാതെയുള്ള ജോലി മാറ്റങ്ങൾ ഒഴിവാക്കണം"
             PeriodClassification.CHALLENGING ->
-                "തൊഴിലിടത്തിൽ സഹപ്രവർത്തകരുമായും മേലധികാരികളുമായും തർക്കങ്ങൾ ഒഴിവാക്കി സമാധാനത്തോടെ ജോലി ചെയ്യുക തിടുക്കത്തിലുള്ള ജോലി മാറ്റം ഈ സമയത്ത് ഒഴിവാക്കണം"
+                "$posDesc പ്രതികൂല നിലയിലും ദശാനാഥനിൽ നിന്ന് $relDist-ാം ഭാവത്തിലും ആയതിനാൽ ജോലിയിൽ തടസ്സങ്ങളും സമ്മർദ്ദവും പ്രതീക്ഷിക്കണം വലിയ മാറ്റങ്ങൾ ഈ അപഹാരത്തിൽ എടുക്കരുത്"
         }
 
         val financeMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "സാമ്പത്തിക നില മെച്ചപ്പെടാനും മുൻപ് നടത്തിയ നിക്ഷേപങ്ങളിൽ നിന്ന് ലാഭം ലഭിക്കാനും സാധ്യതയുണ്ട് ഭാവിക്കായി പണം സമ്പാദിക്കാൻ നല്ല സമയമാണ്"
+                "വരുമാന വർദ്ധനവിനും നിക്ഷേപ ലാഭത്തിനും സമ്പാദ്യം വളർത്താനും അനുകൂലമായ നല്ല സമയമാണ്"
             PeriodClassification.MIXED ->
-                "വരുമാനത്തോടൊപ്പം ചെലവുകളും വരാൻ സാധ്യതയുള്ളതിനാൽ അനാവശ്യ ചെലവുകൾ കുറച്ച് സാമ്പത്തിക അച്ചടക്കം പാലിക്കുക"
+                "വരവും ചെലവും ഒരുപോലെ നിൽക്കാൻ സാധ്യതയുള്ളതിനാൽ കടം കൊടുക്കലും ആഡംബര ചെലവുകളും നിയന്ത്രിക്കണം"
             PeriodClassification.CHALLENGING ->
-                "വലിയ കടങ്ങൾ വാങ്ങുന്നതും പരിചയമില്ലാത്ത സാമ്പത്തിക ഇടപാടുകളിൽ ഏർപ്പെടുന്നതും ഈ കാലയളവിൽ ഒഴിവാക്കണം"
+                "സാമ്പത്തിക നഷ്ടത്തിനും അപ്രതീക്ഷിത ചെലവുകൾക്കും സാധ്യതയുള്ള മോശം കാലയളവാണ് പുതിയ വായ്പകളോ വലിയ നിക്ഷേപങ്ങളോ ജാമ്യം നിൽക്കലോ കർശനമായി ഒഴിവാക്കുക"
         }
 
         val marriageFamilyMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "കുടുംബത്തിൽ സന്തോഷവും സമാധാനവും മംഗളകാര്യങ്ങളും നടക്കും അവിവാഹിതർക്ക് നല്ല വിവാഹ ആലോചനകൾ വന്നുചേരാൻ സാധ്യതയുണ്ട്"
+                "കുടുംബത്തിൽ സമാധാനവും മംഗളകർമ്മങ്ങളും വിവാഹ ആലോചനകളിൽ പുരോഗതിയും ഉണ്ടാകും"
             PeriodClassification.MIXED ->
-                "കുടുംബാംഗങ്ങളുടെ അഭിപ്രായങ്ങളെ മാനിച്ച് മുന്നോട്ട് പോകുന്നത് വീട്ടിൽ ഐക്യവും സന്തോഷവും നിലനിർത്താൻ സഹായിക്കും"
+                "കുടുംബത്തിൽ ചെറിയ അഭിപ്രായവ്യത്യാസങ്ങൾ ഉണ്ടാകാമെങ്കിലും സംയമനത്തോടെയുള്ള സംസാരം സമാധാനം നിലനിർത്തും"
             PeriodClassification.CHALLENGING ->
-                "ദാമ്പത്യത്തിലും കുടുംബബന്ധങ്ങളിലും ചെറിയ കാര്യങ്ങളെ ചൊല്ലിയുള്ള പിണക്കങ്ങൾ ഒഴിവാക്കി ക്ഷമയോടെ സംസാരിക്കുക"
+                "കുടുംബബന്ധങ്ങളിലും ദാമ്പത്യത്തിലും തെറ്റിദ്ധാരണകൾക്കും വാഗ്വാദങ്ങൾക്കും സാധ്യതയുള്ളതിനാൽ തികഞ്ഞ ക്ഷമയും വിട്ടുവീഴ്ചയും ആവശ്യമാണ്"
         }
 
         val propertyForeignMal = when (classification) {
             PeriodClassification.FAVORABLE ->
-                "വീട് നിർമ്മാണം വസ്തു വാങ്ങൽ വാഹനം സ്വന്തമാക്കൽ വിദേശയാത്ര എന്നിവയ്ക്ക് അനുകൂലമായ അവസരങ്ങൾ വന്നുചേരും"
-            else ->
-                "വസ്തു വാഹന ഇടപാടുകളിലും യാത്രകളിലും രേഖകൾ കൃത്യമായി പരിശോധിച്ച് കരുതലോടെ തീരുമാനങ്ങൾ എടുക്കുക"
+                "വസ്തു വാങ്ങൽ വീട് നിർമ്മാണം വാഹന ലാഭം വിദേശ യാത്ര എന്നിവയ്ക്ക് അനുകൂലമായ പിന്തുണ ലഭിക്കും"
+            PeriodClassification.MIXED ->
+                "വസ്തു വാഹന ഇടപാടുകളിലും യാത്രകളിലും രേഖകൾ കൃത്യമായി പരിശോധിച്ച് കരുതലോടെ മാത്രം മുന്നോട്ടുപോകുക"
+            PeriodClassification.CHALLENGING ->
+                "ഭൂമി വാഹന ഇടപാടുകളിൽ തർക്കങ്ങളോ യാത്രാ തടസ്സങ്ങളോ ഉണ്ടാകാൻ ഇടയുള്ളതിനാൽ വലിയ ഇടപാടുകൾ അനുകൂല കാലം വരെ മാറ്റിവെക്കുന്നതാണ് ഉചിതം"
         }
 
         val fullMal = """
-            ${mahaLord.malayalamName} ദശയിലെ ${antarLord.malayalamName} അപഹാര കാലഘട്ട ഫലം
+            ${mahaLord.malayalamName} ദശയിലെ ${antarLord.malayalamName} അപഹാരം ($posDesc)
             തൊഴിൽ ഫലം $careerMal
             സാമ്പത്തിക ഫലം $financeMal
             കുടുംബവും വിവാഹവും $marriageFamilyMal
@@ -375,13 +407,15 @@ object VimshottariDashaEngine {
         relHouses: List<Int>,
         planetsMap: Map<Planet, PlanetPosition>
     ): String {
+        val pPos = planetsMap[pratyLord]
+        val desc = if (pPos != null) "${pratyLord.malayalamName} (${pPos.houseFromLagna}-ാം ഭാവം)" else pratyLord.malayalamName
         return when (classification) {
             PeriodClassification.FAVORABLE ->
-                "ഈ ചെറിയ കാലയളവിൽ തൊഴിൽ പഠനം കുടുംബം എന്നീ കാര്യങ്ങളിൽ മനസ്സിന് സന്തോഷം നൽകുന്ന നല്ല അനുഭവങ്ങൾ ഉണ്ടാകും പ്രധാന കാര്യങ്ങൾ തുടങ്ങാൻ നല്ല സമയമാണ്"
+                "$desc അനുകൂലമായി പ്രവർത്തിക്കുന്നതിനാൽ പ്രധാന കാര്യങ്ങൾ തുടങ്ങാനും തൊഴിൽ ധന വിഷയങ്ങളിൽ നല്ല ഫലങ്ങൾ നേടാനും മികച്ച സമയമാണ്"
             PeriodClassification.MIXED ->
-                "സാധാരണ രീതിയിലുള്ള പുരോഗതി അനുഭവപ്പെടുന്ന സമയമാണ് ചെലവുകളിലും സമയക്രമത്തിലും ശ്രദ്ധ പുലർത്തി മുന്നോട്ട് പോവുക"
+                "$desc സമ്മിശ്ര ഫലം നൽകുന്ന സമയമാണ് സമയക്രമത്തിലും ചെലവുകളിലും ശ്രദ്ധ പുലർത്തി മുന്നോട്ട് പോവുക"
             PeriodClassification.CHALLENGING ->
-                "ആരോഗ്യം തൊഴിൽ പണമിടപാടുകൾ എന്നിവയിൽ തിടുക്കം ഒഴിവാക്കി സമാധാനത്തോടെയും ശ്രദ്ധയോടെയും പ്രവർത്തിക്കേണ്ട സമയമാണ്"
+                "$desc പ്രതികൂലമായി നിൽക്കുന്നതിനാൽ ആരോഗ്യക്ഷീണം മനഃസമ്മർദ്ദം അനാവശ്യ തർക്കങ്ങൾ പണനഷ്ടം എന്നിവയ്ക്കെതിരെ ജാഗ്രത പാലിക്കണം"
         }
     }
 }

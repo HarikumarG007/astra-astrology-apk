@@ -310,9 +310,9 @@ data class PanchangaData(
 )
 
 enum class PeriodClassification(val malayalamLabel: String, val englishLabel: String) {
-    FAVORABLE("അനുകൂലമായ കാലഘട്ടം", "Favorable Period"),
-    MIXED("മിശ്രഫല കാലഘട്ടം", "Mixed Period"),
-    CHALLENGING("ശ്രദ്ധ ആവശ്യമായ കാലഘട്ടം", "Caution / Challenging Period")
+    FAVORABLE("അനുകൂലം (മികച്ചത്)", "Favorable / Strong"),
+    MIXED("സമ്മിശ്രം (ശ്രദ്ധയോടെ)", "Mixed / Moderate"),
+    CHALLENGING("പ്രതികൂലം (ജാഗ്രത വേണം)", "Challenging / Caution Required")
 }
 
 data class PratyantardashaPeriod(
@@ -514,6 +514,43 @@ data class ValidationCheckResult(
     val validationDetailsMal: List<String>
 )
 
+data class HoroscopeScorecardItem(
+    val id: String,
+    val titleMalayalam: String,
+    val scorePercent: Int,
+    val classification: PeriodClassification,
+    val honestVerdictMal: String
+)
+
+data class DailyMuhurthaTimings(
+    val dateFormatted: String,
+    val weekdayMal: String,
+    val todayNakshatraMal: String,
+    val todayChandraRashiMal: String,
+    val tarabalaNumber: Int,
+    val tarabalaNameMal: String,
+    val tarabalaIsGood: Boolean,
+    val tarabalaVerdictMal: String,
+    val chandrabalaHouse: Int,
+    val chandrabalaVerdictMal: String,
+    val rahuKalam: String,
+    val yamagandam: String,
+    val gulikaKalam: String,
+    val abhijitMuhurtham: String
+)
+
+data class PersonalGuidanceProfile(
+    val beneficialPlanetsMal: String,
+    val challengingPlanetsMal: String,
+    val luckyRatnaMal: String,
+    val luckyDaysMal: String,
+    val luckyColorsMal: String,
+    val luckyDirectionMal: String,
+    val worshipDeityMal: String,
+    val healthCareFocusMal: String,
+    val factualVsTraditionalNoteMal: String
+)
+
 data class CompleteJathakamReport(
     val birthData: BirthData,
     val lagnaRashi: Rashi,
@@ -551,7 +588,10 @@ data class CompleteJathakamReport(
     val lifeTimeline: List<LifeTimelineStage>,
     val periodicHoroscope: PeriodicHoroscopeReport,
     val muhurthamList: List<MuhurthamCategoryInfo>,
-    val validationSummary: ValidationCheckResult
+    val validationSummary: ValidationCheckResult,
+    val scorecard: List<HoroscopeScorecardItem> = emptyList(),
+    val dailyMuhurtha: DailyMuhurthaTimings? = null,
+    val personalGuidance: PersonalGuidanceProfile? = null
 )
 
 /**

@@ -35,6 +35,7 @@ import java.util.Locale
 @Composable
 fun JathakamScreen(
     birthData: BirthData,
+    birthFormRevision: Int = 0,
     report: CompleteJathakamReport,
     selectedSubTab: JathakamSubTab,
     validationError: String?,
@@ -70,10 +71,9 @@ fun JathakamScreen(
         when (selectedSubTab) {
             JathakamSubTab.BIRTH_DETAILS -> BirthDetailsInputSection(
                 initialBirthData = birthData,
+                birthFormRevision = birthFormRevision,
                 report = report,
                 validationError = validationError,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
                 onSelectKeralaLocation = onSelectKeralaLocation,
                 onCalculate = { updated -> onCalculateJathakam(updated, true) },
                 onRequestSave = onRequestSaveHoroscope,
@@ -82,10 +82,7 @@ fun JathakamScreen(
             )
             JathakamSubTab.RASHI_LAGNA -> RashiAndLagnaSection(
                 report = report,
-                rewardedAdEnabled = rewardedAdEnabled,
-                isRewardedUnlocked = isRewardedUnlocked,
-                onUnlockRewarded = onUnlockRewarded,
-                onShowMessage = onShowMessage
+                onEditBirthDetails = { onSelectSubTab(JathakamSubTab.BIRTH_DETAILS) }
             )
             JathakamSubTab.NAKSHATRA -> NakshatraDetailsSection(report = report)
             JathakamSubTab.PLANETS -> PlanetaryPositionsSection(report = report)
@@ -98,10 +95,9 @@ fun JathakamScreen(
 @Composable
 private fun BirthDetailsInputSection(
     initialBirthData: BirthData,
+    birthFormRevision: Int,
     report: CompleteJathakamReport,
     validationError: String?,
-    rewardedAdEnabled: Boolean,
-    isRewardedUnlocked: Boolean,
     onSelectKeralaLocation: (KeralaLocation) -> Unit,
     onCalculate: (BirthData) -> Unit,
     onRequestSave: () -> Unit,
@@ -109,30 +105,48 @@ private fun BirthDetailsInputSection(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var name by remember(initialBirthData) { mutableStateOf(initialBirthData.name) }
-    var gender by remember(initialBirthData) { mutableStateOf(initialBirthData.gender) }
-    var yearStr by remember(initialBirthData) { mutableStateOf(initialBirthData.year.toString()) }
-    var monthStr by remember(initialBirthData) { mutableStateOf(initialBirthData.month.toString()) }
-    var dayStr by remember(initialBirthData) { mutableStateOf(initialBirthData.day.toString()) }
-    var hourStr by remember(initialBirthData) { mutableStateOf(initialBirthData.hour12.toString()) }
-    var minuteStr by remember(initialBirthData) { mutableStateOf(String.format(Locale.US, "%02d", initialBirthData.minute)) }
-    var secondStr by remember(initialBirthData) { mutableStateOf(initialBirthData.second.toString()) }
-    var isPm by remember(initialBirthData) { mutableStateOf(initialBirthData.isPm) }
+    // Key strictly on birthFormRevision so selecting a location NEVER wipes unsaved Name/Gender/DOB/Time!
+    var name by remember(birthFormRevision) { mutableStateOf(initialBirthData.name) }
+    var gender by remember(birthFormRevision) { mutableStateOf(initialBirthData.gender) }
+    var yearStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.year.toString()) }
+    var monthStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.month.toString()) }
+    var dayStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.day.toString()) }
+    var hourStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.hour12.toString()) }
+    var minuteStr by remember(birthFormRevision) { mutableStateOf(String.format(Locale.US, "%02d", initialBirthData.minute)) }
+    var secondStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.second.toString()) }
+    var isPm by remember(birthFormRevision) { mutableStateOf(initialBirthData.isPm) }
 
-    var placeMal by remember(initialBirthData) { mutableStateOf(initialBirthData.placeNameMalayalam) }
-    var placeEng by remember(initialBirthData) { mutableStateOf(initialBirthData.placeNameEnglish) }
-    var districtMal by remember(initialBirthData) { mutableStateOf(initialBirthData.districtMalayalam) }
-    var districtEng by remember(initialBirthData) { mutableStateOf(initialBirthData.districtEnglish) }
-    var latStr by remember(initialBirthData) { mutableStateOf(initialBirthData.latitude.toString()) }
-    var lonStr by remember(initialBirthData) { mutableStateOf(initialBirthData.longitude.toString()) }
-    var tzOffsetStr by remember(initialBirthData) { mutableStateOf(initialBirthData.timezoneOffsetHours.toString()) }
+    var placeMal by remember(birthFormRevision) { mutableStateOf(initialBirthData.placeNameMalayalam) }
+    var placeEng by remember(birthFormRevision) { mutableStateOf(initialBirthData.placeNameEnglish) }
+    var districtMal by remember(birthFormRevision) { mutableStateOf(initialBirthData.districtMalayalam) }
+    var districtEng by remember(birthFormRevision) { mutableStateOf(initialBirthData.districtEnglish) }
+    var latStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.latitude.toString()) }
+    var lonStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.longitude.toString()) }
+    var tzOffsetStr by remember(birthFormRevision) { mutableStateOf(initialBirthData.timezoneOffsetHours.toString()) }
+    var tzId by remember(birthFormRevision) { mutableStateOf(initialBirthData.timezoneId) }
+
+    LaunchedEffect(
+        birthFormRevision,
+        initialBirthData.placeNameMalayalam,
+        initialBirthData.latitude,
+        initialBirthData.longitude
+    ) {
+        placeMal = initialBirthData.placeNameMalayalam
+        placeEng = initialBirthData.placeNameEnglish
+        districtMal = initialBirthData.districtMalayalam
+        districtEng = initialBirthData.districtEnglish
+        latStr = initialBirthData.latitude.toString()
+        lonStr = initialBirthData.longitude.toString()
+        tzOffsetStr = initialBirthData.timezoneOffsetHours.toString()
+        tzId = initialBirthData.timezoneId
+    }
 
     var locationSearchQuery by remember { mutableStateOf("") }
     var selectedDistrictFilter by remember { mutableStateOf<String?>(null) }
     var showAdvancedCoordinates by remember { mutableStateOf(false) }
 
     val matchingLocations = remember(locationSearchQuery, selectedDistrictFilter) {
-        KeralaLocationDatabase.searchLocations(locationSearchQuery, selectedDistrictFilter)
+        KeralaLocationDatabase.searchAllLocations(locationSearchQuery, selectedDistrictFilter)
     }
 
     fun resolve24Hour(): Int {
@@ -252,31 +266,50 @@ private fun BirthDetailsInputSection(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("പേര് (Name)") },
+                        placeholder = { Text("നിങ്ങളുടെ പേര് ഇവിടെ ടൈപ്പ് ചെയ്യുക") },
+                        trailingIcon = {
+                            if (name.isNotEmpty()) {
+                                IconButton(onClick = { name = "" }) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Clear Name")
+                                }
+                            }
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("input_birth_name")
                     )
 
-                    // Gender selector with full-width mobile buttons
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Gender.entries.forEach { g ->
-                            FilterChip(
-                                selected = (gender == g),
-                                onClick = { gender = g },
-                                label = {
-                                    Text(
-                                        text = g.malayalam,
-                                        fontWeight = if (gender == g) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("gender_chip_${g.name.lowercase()}")
-                            )
+                    // Gender selector with full-width mobile buttons + selected checkmarks
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "ലിംഗഭേദം (Gender)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Gender.entries.forEach { g ->
+                                val isSel = (gender == g)
+                                FilterChip(
+                                    selected = isSel,
+                                    onClick = { gender = g },
+                                    leadingIcon = if (isSel) {
+                                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                    } else null,
+                                    label = {
+                                        Text(
+                                            text = g.malayalam,
+                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("gender_chip_${g.name.lowercase()}")
+                                )
+                            }
                         }
                     }
 
@@ -509,17 +542,40 @@ private fun BirthDetailsInputSection(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = "തിരഞ്ഞെടുത്ത സ്ഥലം: $placeMal ($placeEng) • ജില്ല: $districtMal • അക്ഷാംശം: ${String.format(Locale.US, "%.4f° N, %.4f° E", latStr.toDoubleOrNull() ?: 8.5241, lonStr.toDoubleOrNull() ?: 76.9366)} • IST (+05:30)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    // Selected Location Pill + Quick Search
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "$placeMal ($placeEng)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "$districtMal • ${String.format(Locale.US, "%.4f° N, %.4f° E", latStr.toDoubleOrNull() ?: 8.5241, lonStr.toDoubleOrNull() ?: 76.9366)} • UTC+${tzOffsetStr}",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
 
                     OutlinedTextField(
                         value = locationSearchQuery,
                         onValueChange = { locationSearchQuery = it },
-                        label = { Text("സ്ഥലം തിരയുക (ഉദാ: പത്തനംതിട്ട, Pandalam, തിരുവനന്തപുരം)") },
+                        label = { Text("സ്ഥലം തിരയുക (ഉദാ: പന്തളം, Kochi, Chennai, Dubai)") },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Location") },
                         trailingIcon = {
                             if (locationSearchQuery.isNotEmpty()) {
@@ -529,16 +585,26 @@ private fun BirthDetailsInputSection(
                             }
                         },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("kerala_location_search_input")
                     )
 
-                    // 14 Kerala Districts Filter Chips
+                    // 14 Kerala Districts + India/Gulf Filter Chips
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         item {
                             FilterChip(
                                 selected = selectedDistrictFilter == null,
                                 onClick = { selectedDistrictFilter = null },
-                                label = { Text("എല്ലാ ജില്ലകളും (14)") }
+                                label = { Text("എല്ലാം (കേരളം)") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = selectedDistrictFilter == "INDIA_GULF",
+                                onClick = {
+                                    selectedDistrictFilter = if (selectedDistrictFilter == "INDIA_GULF") null else "INDIA_GULF"
+                                },
+                                label = { Text("പ്രധാന നഗരങ്ങൾ (India/Gulf)") }
                             )
                         }
                         items(KeralaLocationDatabase.districts) { (distMal, distEng) ->
@@ -552,15 +618,33 @@ private fun BirthDetailsInputSection(
                         }
                     }
 
-                    // Matching Kerala Locations List (Top 8 visible with tap-to-select)
+                    Text(
+                        text = "${matchingLocations.size} സ്ഥലങ്ങൾ ലഭ്യമാണ് (താഴെ ടാപ്പ് ചെയ്ത് തിരഞ്ഞെടുക്കുക)",
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    // Matching Locations List (Up to 24 results visible cleanly with tap-to-select)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        matchingLocations.take(8).forEach { loc ->
-                            val isSelected = (loc.nameMalayalam == placeMal)
+                        if (matchingLocations.isEmpty()) {
+                            Text(
+                                text = "തിരച്ചിലിൽ സ്ഥലം കണ്ടെത്തിയില്ല — 'Advanced Coordinates' വഴി സ്ഥലപ്പേരും അക്ഷാംശ-രേഖാംശവും നൽകാം.",
+                                fontSize = 12.5.sp,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        matchingLocations.take(24).forEach { loc ->
+                            val isSelected = (loc.nameMalayalam == placeMal && loc.districtMalayalam == districtMal)
                             Surface(
                                 color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .border(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable {
                                         placeMal = loc.nameMalayalam
@@ -570,6 +654,7 @@ private fun BirthDetailsInputSection(
                                         latStr = loc.latitude.toString()
                                         lonStr = loc.longitude.toString()
                                         tzOffsetStr = loc.timezoneOffsetHours.toString()
+                                        tzId = loc.timezoneId
                                         onSelectKeralaLocation(loc)
                                     }
                                     .testTag("location_item_${loc.id}")
@@ -586,17 +671,22 @@ private fun BirthDetailsInputSection(
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "${loc.districtMalayalam} ജില്ല • ${loc.categoryMalayalam} • താലൂക്ക്: ${loc.talukMalayalam}",
+                                            text = "${loc.districtMalayalam} • ${loc.categoryMalayalam} • ${loc.talukMalayalam}",
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    Text(
-                                        text = String.format(Locale.US, "%.2f°N\n%.2f°E", loc.latitude, loc.longitude),
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = String.format(Locale.US, "%.2f°N\n%.2f°E", loc.latitude, loc.longitude),
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        if (isSelected) {
+                                            Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -616,31 +706,46 @@ private fun BirthDetailsInputSection(
                     }
 
                     if (showAdvancedCoordinates) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
-                                value = latStr,
-                                onValueChange = { latStr = it },
-                                label = { Text("Latitude (°N)") },
+                                value = placeMal,
+                                onValueChange = {
+                                    placeMal = it
+                                    placeEng = it
+                                },
+                                label = { Text("ഇഷ്ടമുള്ള സ്ഥലത്തിന്റെ പേര് (Custom Place Name)") },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f).testTag("input_manual_lat")
+                                modifier = Modifier.fillMaxWidth().testTag("input_manual_place")
                             )
-                            OutlinedTextField(
-                                value = lonStr,
-                                onValueChange = { lonStr = it },
-                                label = { Text("Longitude (°E)") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f).testTag("input_manual_lon")
-                            )
-                            OutlinedTextField(
-                                value = tzOffsetStr,
-                                onValueChange = { tzOffsetStr = it },
-                                label = { Text("UTC Offset") },
-                                singleLine = true,
-                                modifier = Modifier.weight(0.8f).testTag("input_manual_tz")
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = latStr,
+                                    onValueChange = { latStr = it },
+                                    label = { Text("Latitude (°N)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f).testTag("input_manual_lat")
+                                )
+                                OutlinedTextField(
+                                    value = lonStr,
+                                    onValueChange = { lonStr = it },
+                                    label = { Text("Longitude (°E)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f).testTag("input_manual_lon")
+                                )
+                                OutlinedTextField(
+                                    value = tzOffsetStr,
+                                    onValueChange = { tzOffsetStr = it },
+                                    label = { Text("UTC Offset") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.8f).testTag("input_manual_tz")
+                                )
+                            }
                         }
                     }
                 }
@@ -667,7 +772,7 @@ private fun BirthDetailsInputSection(
                             districtEnglish = districtEng,
                             latitude = latStr.toDoubleOrNull() ?: 8.5241,
                             longitude = lonStr.toDoubleOrNull() ?: 76.9366,
-                            timezoneId = "Asia/Kolkata",
+                            timezoneId = tzId,
                             timezoneOffsetHours = tzOffsetStr.toDoubleOrNull() ?: 5.5
                         )
                         onCalculate(updated)
@@ -708,10 +813,7 @@ private fun BirthDetailsInputSection(
 @Composable
 private fun RashiAndLagnaSection(
     report: CompleteJathakamReport,
-    rewardedAdEnabled: Boolean = true,
-    isRewardedUnlocked: Boolean = false,
-    onUnlockRewarded: () -> Unit = {},
-    onShowMessage: (String) -> Unit = {}
+    onEditBirthDetails: () -> Unit = {}
 ) {
     val d9 = report.divisionalCharts[DivisionalChartType.D9]!!
     var showTechSummary by remember { mutableStateOf(false) }
@@ -727,12 +829,29 @@ private fun RashiAndLagnaSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "ജാതക സംഗ്രഹവും നക്ഷത്ര ഫലവും",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ജാതക സംഗ്രഹവും നക്ഷത്ര ഫലവും",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilledTonalButton(
+                            onClick = onEditBirthDetails,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.testTag("btn_edit_birth_from_rashi")
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit Birth Details", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("തിരുത്തുക", fontSize = 12.sp)
+                        }
+                    }
+                    PanchangaKeyValueRow("ജാതകൻ / പേര്", "${report.birthData.name} (${report.birthData.gender.malayalam})")
                     PanchangaKeyValueRow("ജനന വിവരങ്ങൾ", "${report.birthData.formattedDate} ${report.birthData.formattedTimeWithMalayalamPeriod.cleanPredictionText()}")
                     PanchangaKeyValueRow("ജനന സ്ഥലം", "${report.birthData.placeNameMalayalam} ${report.birthData.districtMalayalam}")
                     PanchangaKeyValueRow("ജന്മലഗ്നം", report.lagnaRashi.malayalamName)

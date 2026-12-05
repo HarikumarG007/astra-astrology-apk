@@ -7,7 +7,7 @@ import com.example.model.*
  * Swiss Ephemeris & Parashara's Light 9.0 rules (Rashi, Navamsa D9, Dasamsa D10, Hora D2,
  * Chaturthamsa D4, Saptamsa D7, Dwadashamsa D12, Shodasamsa D16, Vimsamsa D20, Chaturvimsamsa D24,
  * Shadbala, Ashtakavarga, Vimshottari Dasha, and Classical Parashara Yogas),
- * presented in simple, clean, everyday Malayalam that any reader can easily understand.
+ * delivering honest, unvarnished strengths and cautions in clear everyday Malayalam.
  */
 object CareerAndLifeModulesEngine {
 
@@ -21,7 +21,7 @@ object CareerAndLifeModulesEngine {
     ): List<CareerCategoryItem> {
         val lord10 = bhavas.find { it.houseNumber == 10 }?.lord ?: Planet.SUN
         val lord6 = bhavas.find { it.houseNumber == 6 }?.lord ?: Planet.MARS
-        val yogaNames = yogas.filter { !it.isDosha }.map { it.nameMalayalam }.ifEmpty { listOf("ശുഭ കർമ്മയോഗം") }
+        val yogaNames = yogas.filter { !it.isDosha }.map { it.nameMalayalam }.ifEmpty { listOf("സാധാരണ കർമ്മസ്ഥിതി") }
 
         data class CatSpec(
             val id: String,
@@ -64,29 +64,49 @@ object CareerAndLifeModulesEngine {
         )
 
         return specs.map { spec ->
-            // Swiss Ephemeris & Parashara's Light 9.0 internal calculation of suitability
-            var score = 52
+            // Swiss Ephemeris & Parashara's Light 9.0 honest suitability calculation
+            var score = 50
+            val strongMatches = mutableListOf<String>()
+            val weakMatches = mutableListOf<String>()
+
             for (p in spec.primaryPlanets) {
                 val pos = planetsMap[p] ?: continue
                 when (pos.dignity) {
-                    PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> score += 9
-                    PlanetaryDignity.FRIEND_SIGN, PlanetaryDignity.GREAT_FRIEND -> score += 5
-                    PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN -> score -= 6
+                    PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> {
+                        score += 10
+                        strongMatches.add("${p.malayalamName} (${pos.dignity.malayalam})")
+                    }
+                    PlanetaryDignity.FRIEND_SIGN, PlanetaryDignity.GREAT_FRIEND -> score += 4
+                    PlanetaryDignity.DEBILITATED -> {
+                        score -= 11
+                        weakMatches.add("${p.malayalamName} നീചം")
+                    }
+                    PlanetaryDignity.ENEMY_SIGN -> {
+                        score -= 7
+                        weakMatches.add("${p.malayalamName} ശത്രുക്ഷേത്രം")
+                    }
                     else -> {}
                 }
-                if (pos.shadbalaRupas >= 6.2) score += 4 else if (pos.shadbalaRupas < 4.5) score -= 2
-                if (pos.ashtakavargaBindus >= 5) score += 3
+                if (pos.isCombust) {
+                    score -= 6
+                    weakMatches.add("${p.malayalamName} മൗഢ്യം")
+                }
+                if (pos.shadbalaRupas >= 6.1) score += 4 else if (pos.shadbalaRupas < 4.6) score -= 5
+                if (pos.ashtakavargaBindus >= 5) score += 3 else if (pos.ashtakavargaBindus <= 3) score -= 3
                 if (pos.rashi == pos.navamsaRashi) score += 4
-                if (pos.dasamsaRashi.lord == p) score += 4
+                if (pos.dasamsaRashi.lord == p) score += 5
                 if (pos.houseFromLagna in listOf(1, 2, 4, 5, 7, 9, 10, 11)) score += 3
-                else if (pos.houseFromLagna in listOf(8, 12) && "foreign" !in spec.id && "research" !in spec.id) score -= 3
+                else if (pos.houseFromLagna in listOf(6, 8, 12) && "foreign" !in spec.id && "research" !in spec.id && "healthcare" !in spec.id) score -= 6
             }
-            val clampedScore = score.coerceIn(40, 95)
+            val clampedScore = score.coerceIn(25, 95)
             val classification = when {
-                clampedScore >= 68 -> PeriodClassification.FAVORABLE
-                clampedScore <= 50 -> PeriodClassification.CHALLENGING
+                clampedScore >= 66 -> PeriodClassification.FAVORABLE
+                clampedScore <= 48 -> PeriodClassification.CHALLENGING
                 else -> PeriodClassification.MIXED
             }
+
+            val strongText = if (strongMatches.isNotEmpty()) "ശക്തമായ ഗ്രഹങ്ങൾ ${strongMatches.distinct().joinToString(" ")}" else "പ്രത്യേക ഗ്രഹപിന്തുണ മിതമാണ്"
+            val weakText = if (weakMatches.isNotEmpty()) "ബലക്കുറവ് ${weakMatches.distinct().joinToString(" ")}" else "പ്രധാന തടസ്സങ്ങൾ കുറവാണ്"
 
             CareerCategoryItem(
                 id = spec.id,
@@ -94,15 +114,35 @@ object CareerAndLifeModulesEngine {
                 titleEnglish = spec.eng,
                 suitabilityScore = clampedScore,
                 classification = classification,
-                supportingFactorsMal = "${spec.simpleExplanationMal} ${if (clampedScore >= 68) "കുറഞ്ഞ പരിശ്രമത്തിൽ തന്നെ ഈ മേഖലയിൽ വേഗത്തിൽ ഉയർച്ചയും അംഗീകാരവും നേടാൻ സാധിക്കും" else "ചിട്ടയായ പരിശീലനവും ആത്മവിശ്വാസവും ഉണ്ടെങ്കിൽ ഈ മേഖലയിൽ നല്ലൊരു ഭാവി ഉറപ്പാക്കാം"}",
-                challengingFactorsMal = if (classification == PeriodClassification.FAVORABLE) "അമിത ആത്മവിശ്വാസം ഒഴിവാക്കി സമയബന്ധിതമായി ജോലികൾ പൂർത്തിയാക്കാൻ ശ്രദ്ധിക്കുക" else "തുടക്കത്തിൽ ചെറിയ തടസ്സങ്ങൾ കണ്ടാലും തളരാതെ തുടർച്ചയായി പരിശ്രമിക്കുന്നത് വിജയം നൽകും",
+                supportingFactorsMal = when (classification) {
+                    PeriodClassification.FAVORABLE -> "${spec.simpleExplanationMal} $strongText ഉള്ളതിനാൽ ഈ മേഖല ജാതകത്തിന് മികച്ചതാണ്"
+                    PeriodClassification.MIXED -> "മിതമായ അനുകൂല്യം മാത്രം കാണുന്ന മേഖലയാണിത് $strongText ചിട്ടയായ പരിശീലനം നിർബന്ധമാണ്"
+                    PeriodClassification.CHALLENGING -> "സത്യസന്ധമായി പറഞ്ഞാൽ ഈ മേഖലയ്ക്ക് ജാതകത്തിൽ സ്വാഭാവിക ഗ്രഹബലം കുറവാണ് ($weakText) പകരം കൂടുതൽ ഉയർന്ന സ്കോറുള്ള തൊഴിൽ മേഖലകൾ തിരഞ്ഞെടുക്കുകയോ കടുത്ത പ്രയത്നം നടത്തുകയോ വേണം"
+                },
+                challengingFactorsMal = when (classification) {
+                    PeriodClassification.FAVORABLE -> "അമിത ആത്മവിശ്വാസം ഒഴിവാക്കി സമയബന്ധിതമായി ജോലികൾ പൂർത്തിയാക്കുക"
+                    PeriodClassification.MIXED -> "തടസ്സങ്ങൾക്കും കാലതാമസത്തിനും സാധ്യതയുണ്ട് ($weakText)"
+                    PeriodClassification.CHALLENGING -> "ഗ്രഹബലക്കുറവ് മൂലം മത്സരവും സമ്മർദ്ദവും വളർച്ചാ മന്ദഗതിയും നേരിടാം ($weakText)"
+                },
                 relevantPlanets = spec.primaryPlanets.distinct(),
                 relevantHouses = spec.primaryHouses,
                 relevantYogas = yogaNames.take(3),
-                activeDashaSupportMal = if (currentAntar.classification == PeriodClassification.FAVORABLE) "ഇപ്പോഴത്തെ സമയത്ത് ഈ തൊഴിൽ മേഖലയിൽ പുതിയ അവസരങ്ങളും പുരോഗതിയും ലഭിക്കാൻ വളരെ അനുകൂലമാണ്" else "ഇപ്പോഴത്തെ കാലഘട്ടത്തിൽ ക്ഷമയോടെയും മുൻകരുതലോടെയും പരിശ്രമിക്കുന്നത് ക്രമേണ നല്ല ഫലം നൽകും",
-                transitSupportMal = "വരും മാസങ്ങളിൽ തൊഴിൽ തടസ്സങ്ങൾ മാറി പുതിയ അവസരങ്ങളും വരുമാന വർദ്ധനവും വന്നുചേരും",
-                stabilityAndPromotionMal = if (clampedScore >= 65) "തൊഴിലിൽ ഉയർന്ന സ്ഥിരതയും മേലധികാരികളുടെ പ്രശംസയും ഘട്ടംഘട്ടമായ സ്ഥാനക്കയറ്റവും ലഭിക്കും" else "ആദ്യഘട്ടത്തിലെ ചെറിയ മാറ്റങ്ങൾക്ക് ശേഷം തൊഴിലിൽ നല്ല സ്ഥിരത കൈവരിക്കും",
-                examAndSelectionNoteMal = "മത്സരപ്പരീക്ഷകളിലും ഇന്റർവ്യൂകളിലും മനസ്സിന്റെ ഏകാഗ്രത നിലനിർത്തി പഠിക്കുന്നത് ഉറപ്പായ വിജയം സമ്മാനിക്കും"
+                activeDashaSupportMal = when (currentAntar.classification) {
+                    PeriodClassification.FAVORABLE -> "${currentMaha.lord.malayalamName} ദശയിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരം ഇപ്പോൾ ഈ തൊഴിൽ ശ്രമങ്ങൾക്ക് ശക്തമായ പിന്തുണ നൽകുന്നു"
+                    PeriodClassification.MIXED -> "നിലവിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരം മിതമായ പുരോഗതി മാത്രമേ നൽകൂ"
+                    PeriodClassification.CHALLENGING -> "നിലവിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരം പ്രതികൂലമായതിനാൽ റിസ്ക് എടുത്തുള്ള തൊഴിൽ മാറ്റം ഇപ്പോൾ ഒഴിവാക്കുക"
+                },
+                transitSupportMal = "ദശാംശ (D10) ചക്രത്തിന്റെയും ഗോചരത്തിന്റെയും ബലമനുസരിച്ചാണ് വേഗത നിർണ്ണയിക്കപ്പെടുന്നത്",
+                stabilityAndPromotionMal = when (classification) {
+                    PeriodClassification.FAVORABLE -> "ഉയർന്ന സ്ഥിരതയും മേലധികാരികളുടെ അംഗീകാരവും സ്ഥാനക്കയറ്റവും പ്രതീക്ഷിക്കാം"
+                    PeriodClassification.MIXED -> "സ്ഥിരത കൈവരിക്കാൻ സാധാരണയേക്കാൾ കൂടുതൽ അധ്വാനിക്കേണ്ടിവരും"
+                    PeriodClassification.CHALLENGING -> "തുടക്കത്തിൽ അസ്ഥിരതയോ ജോലിമാറ്റമോ അനുഭവപ്പെടാം ശക്തമായ മറ്റൊരു കരിയർ മേഖല കൂടി പരിഗണിക്കുക"
+                },
+                examAndSelectionNoteMal = when (classification) {
+                    PeriodClassification.FAVORABLE -> "പരീക്ഷകളിലും ഇന്റർവ്യൂകളിലും മികച്ച വിജയസാധ്യത കാണുന്നു"
+                    PeriodClassification.MIXED -> "സ്ഥിരമായ പരിശീലനത്തിലൂടെ മാത്രമേ റാങ്ക് നേടാൻ സാധിക്കൂ"
+                    PeriodClassification.CHALLENGING -> "ഈ വിഭാഗം മത്സരങ്ങളിൽ കൂടുതൽ കഠിനാധ്വാനവും നിരന്തര പരിശീലനവും അനിവാര്യമാണ്"
+                }
             )
         }
     }
@@ -127,301 +167,435 @@ object CareerAndLifeModulesEngine {
         val venus = planetsMap[Planet.VENUS]!!
         val saturn = planetsMap[Planet.SATURN]!!
         val rahu = planetsMap[Planet.RAHU]!!
+        val ketu = planetsMap[Planet.KETU]!!
 
-        fun houseLord(h: Int): Planet = bhavas.find { it.houseNumber == h }?.lord ?: Planet.JUPITER
+        fun houseInfo(h: Int): BhavaInfo = bhavas.first { it.houseNumber == h }
+        fun houseLord(h: Int): Planet = houseInfo(h).lord
         fun housePos(h: Int): PlanetPosition = planetsMap[houseLord(h)] ?: jupiter
 
+        val malefics = setOf(Planet.SATURN, Planet.MARS, Planet.RAHU, Planet.KETU)
+        val benefics = setOf(Planet.JUPITER, Planet.VENUS, Planet.MERCURY, Planet.MOON)
+
+        /**
+         * Honest Parashara domain evaluation returning 0..100 score + PeriodClassification.
+         */
+        fun evaluateDomain(houses: List<Int>, karakas: List<Planet>): Pair<Int, PeriodClassification> {
+            var score = 54
+            houses.forEachIndexed { idx, h ->
+                val weight = if (idx == 0) 1.0 else 0.55
+                val b = houseInfo(h)
+                val lPos = planetsMap[b.lord]
+                if (lPos != null) {
+                    when (lPos.dignity) {
+                        PlanetaryDignity.EXALTED, PlanetaryDignity.MOOLATRIKONA, PlanetaryDignity.OWN_SIGN -> score += (12 * weight).toInt()
+                        PlanetaryDignity.FRIEND_SIGN, PlanetaryDignity.GREAT_FRIEND -> score += (4 * weight).toInt()
+                        PlanetaryDignity.ENEMY_SIGN -> score -= (9 * weight).toInt()
+                        PlanetaryDignity.DEBILITATED -> score -= (14 * weight).toInt()
+                        else -> {}
+                    }
+                    if (lPos.isCombust) score -= (7 * weight).toInt()
+                    if (lPos.houseFromLagna in listOf(6, 8, 12) && h !in listOf(6, 8, 12)) score -= (13 * weight).toInt()
+                    if (lPos.shadbalaRupas < 4.7) score -= (7 * weight).toInt()
+                    else if (lPos.shadbalaRupas >= 6.0) score += (6 * weight).toInt()
+                }
+                val malCount = b.occupants.count { it in malefics }
+                val benCount = b.occupants.count { it in benefics }
+                score += (benCount * 5 * weight).toInt()
+                score -= (malCount * 5 * weight).toInt()
+                if (b.sarvashtakavargaBindus >= 30) score += (4 * weight).toInt()
+                else if (b.sarvashtakavargaBindus <= 24) score -= (5 * weight).toInt()
+            }
+            for (k in karakas.distinct()) {
+                val kp = planetsMap[k] ?: continue
+                if (kp.dignity in listOf(PlanetaryDignity.EXALTED, PlanetaryDignity.OWN_SIGN, PlanetaryDignity.MOOLATRIKONA)) score += 6
+                if (kp.dignity == PlanetaryDignity.DEBILITATED) score -= 10
+                if (kp.isCombust) score -= 5
+                if (kp.houseFromLagna in listOf(6, 8, 12)) score -= 5
+            }
+            when (currentAntar.classification) {
+                PeriodClassification.FAVORABLE -> score += 5
+                PeriodClassification.CHALLENGING -> score -= 7
+                else -> {}
+            }
+            val finalScore = score.coerceIn(15, 96)
+            val cls = when {
+                finalScore >= 63 -> PeriodClassification.FAVORABLE
+                finalScore <= 46 -> PeriodClassification.CHALLENGING
+                else -> PeriodClassification.MIXED
+            }
+            return finalScore to cls
+        }
+
+        val lord1Pos = housePos(1)
         val lord2Pos = housePos(2)
         val lord4Pos = housePos(4)
         val lord5Pos = housePos(5)
         val lord6Pos = housePos(6)
         val lord7Pos = housePos(7)
+        val lord8Pos = housePos(8)
         val lord9Pos = housePos(9)
         val lord10Pos = housePos(10)
         val lord11Pos = housePos(11)
         val lord12Pos = housePos(12)
 
         val darakaraka = listOf(sun, moon, mars, mercury, jupiter, venus, saturn).minByOrNull { it.degreeInSign } ?: venus
+        val d9Sign7 = divisionalCharts[DivisionalChartType.D9]?.planetSigns?.get(lord7Pos.planet)
+        val d10Sign10 = divisionalCharts[DivisionalChartType.D10]?.planetSigns?.get(lord10Pos.planet)
 
-        // Parashara's Light 9.0 & Swiss Ephemeris internal strength evaluations
-        val careerStrong = lord10Pos.shadbalaRupas >= 5.5 || lord10Pos.houseFromLagna in listOf(1, 2, 4, 5, 7, 9, 10, 11) || sun.dignity in listOf(PlanetaryDignity.EXALTED, PlanetaryDignity.OWN_SIGN, PlanetaryDignity.MOOLATRIKONA)
-        val govtStrong = sun.houseFromLagna in listOf(1, 4, 5, 9, 10, 11) || saturn.shadbalaRupas >= 5.5 || lord6Pos.houseFromLagna in listOf(1, 6, 10, 11)
-        val eduStrong = mercury.dignity != PlanetaryDignity.DEBILITATED && jupiter.dignity != PlanetaryDignity.DEBILITATED
-        val marriageHarmony = lord7Pos.houseFromLagna !in listOf(6, 8, 12)
-        val financeStrong = lord2Pos.houseFromLagna !in listOf(6, 8, 12) || lord11Pos.houseFromLagna !in listOf(6, 8, 12)
-        val businessStrong = mercury.houseFromLagna in listOf(1, 2, 3, 4, 5, 7, 9, 10, 11)
-        val foreignStrong = lord12Pos.houseFromLagna in listOf(1, 3, 7, 9, 10, 11, 12) || rahu.houseFromLagna in listOf(3, 7, 9, 10, 12)
-        val propertyStrong = lord4Pos.dignity != PlanetaryDignity.DEBILITATED || mars.shadbalaRupas >= 5.5 || venus.shadbalaRupas >= 5.5
+        val (_, careerClass) = evaluateDomain(listOf(10, 9, 11), listOf(lord10Pos.planet, Planet.SATURN, Planet.SUN))
+        val (_, eduClass) = evaluateDomain(listOf(4, 5, 9), listOf(Planet.MERCURY, Planet.JUPITER))
+        val (_, marriageClass) = evaluateDomain(listOf(7, 2, 4), listOf(lord7Pos.planet, Planet.VENUS, Planet.JUPITER))
+        val (_, partnerPersClass) = evaluateDomain(listOf(7, 5), listOf(lord7Pos.planet, darakaraka.planet, Planet.VENUS))
+        val (_, financeClass) = evaluateDomain(listOf(2, 11, 5), listOf(lord2Pos.planet, lord11Pos.planet, Planet.JUPITER))
+        val (_, businessClass) = evaluateDomain(listOf(7, 10, 11), listOf(Planet.MERCURY, lord7Pos.planet, lord10Pos.planet))
+        val (_, foreignClass) = evaluateDomain(listOf(12, 9, 3), listOf(Planet.RAHU, lord12Pos.planet, Planet.MOON))
+        val (_, propertyClass) = evaluateDomain(listOf(4, 11), listOf(lord4Pos.planet, Planet.MARS, Planet.VENUS))
+        val (_, familyClass) = evaluateDomain(listOf(2, 4, 9), listOf(Planet.MOON, Planet.SUN, lord2Pos.planet))
+        val (_, childrenClass) = evaluateDomain(listOf(5, 9), listOf(lord5Pos.planet, Planet.JUPITER))
+        val (_, healthClass) = evaluateDomain(listOf(1, 8), listOf(lord1Pos.planet, Planet.SUN, Planet.MOON))
+        val (_, spiritClass) = evaluateDomain(listOf(9, 12, 5), listOf(Planet.JUPITER, Planet.KETU))
+
+        val govtStrong = sun.dignity !in listOf(PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN) &&
+            (sun.houseFromLagna in listOf(1, 4, 5, 9, 10, 11) || saturn.shadbalaRupas >= 5.8 || lord6Pos.houseFromLagna in listOf(1, 6, 10, 11))
 
         val reports = mutableMapOf<String, LifeDomainReport>()
 
-        // 1. Career General Report (Plain, Simple Malayalam)
+        // 1. Career General Report
         reports["career"] = LifeDomainReport(
             domainId = "career",
             titleMalayalam = "തൊഴിലും കരിയർ പുരോഗതിയും",
             titleEnglish = "Career, Profession & Government Service",
-            classification = if (careerStrong) PeriodClassification.FAVORABLE else currentAntar.classification,
+            classification = careerClass,
             keyHouses = listOf(10, 6, 2, 11),
             keyPlanets = listOf(lord10Pos.planet, Planet.SUN, Planet.SATURN, Planet.MERCURY, Planet.JUPITER).distinct(),
-            summaryMalayalam = if (careerStrong) {
-                "തൊഴിൽ രംഗത്ത് സ്വന്തം കഠിനാധ്വാനത്തിലൂടെയും കഴിവിനാലും ഉയർന്ന പദവികളിൽ എത്താനും മികച്ച വരുമാനം നേടാനും സാധിക്കുന്ന ജാതകമാണിത് ചെയ്യുന്ന ജോലിയിൽ ആത്മാർത്ഥതയും ഉത്തരവാദിത്തബോധവും ഉള്ളതിനാൽ മേലധികാരികളുടെയും സഹപ്രവർത്തകരുടെയും അംഗീകാരം എപ്പോഴും ലഭിക്കും"
-            } else {
-                "തൊഴിൽ രംഗത്ത് ആദ്യഘട്ടത്തിൽ ചെറിയ പരിശ്രമങ്ങൾ കൂടുതൽ ആവശ്യമായി വന്നാലും ക്രമേണ നല്ല സ്ഥിരതയും പുരോഗതിയും കൈവരിക്കാൻ സാധിക്കുന്ന ജാതകമാണിത് ക്ഷമയോടെയുള്ള പ്രവർത്തനം വലിയ വിജയത്തിലേക്ക് നയിക്കും"
+            summaryMalayalam = when (careerClass) {
+                PeriodClassification.FAVORABLE ->
+                    "പത്താം ഭാവാധിപനായ ${lord10Pos.planet.malayalamName} ${lord10Pos.houseFromLagna}-ാം ഭാവത്തിൽ (${lord10Pos.dignity.malayalam}) ബലവാനായി നിൽക്കുന്നതും ദശാംശം (${d10Sign10?.malayalamName ?: ""}) അനുകൂലമായതും കരിയറിൽ ഉയർന്ന പദവിയും സ്ഥിരതയുള്ള വരുമാനവും നൽകുന്നു"
+                PeriodClassification.MIXED ->
+                    "പത്താം ഭാവാധിപൻ ${lord10Pos.planet.malayalamName} (${lord10Pos.houseFromLagna}-ാം ഭാവം) മിതമായ ബലത്തിലായതിനാൽ തൊഴിലിൽ കഠിനാധ്വാനം കൂടാതെ പെട്ടെന്നുള്ള ഉയർച്ച പ്രതീക്ഷിക്കരുത്"
+                PeriodClassification.CHALLENGING ->
+                    "സത്യസന്ധമായ Swiss Ephemeris സൂചന പത്താം ഭാവാധിപനായ ${lord10Pos.planet.malayalamName} ${lord10Pos.houseFromLagna}-ാം ഭാവത്തിൽ (${lord10Pos.dignity.malayalam}) ദുർബലനോ പീഡിതനോ ആയതിനാൽ കരിയറിൽ അസ്ഥിരതയും സമ്മർദ്ദവും വളർച്ചാ തടസ്സങ്ങളും നേരിടാൻ സാധ്യതയുണ്ട്"
             },
             detailedSections = listOf(
-                "തൊഴിൽ വളർച്ചയും സ്വന്തം കഴിവും" to "സ്വന്തം പരിശ്രമത്തിലൂടെ ഘട്ടംഘട്ടമായി തൊഴിലിൽ ഉയർച്ച നേടാനുള്ള കഴിവ് നിങ്ങൾക്കുണ്ട് ഏറ്റെടുക്കുന്ന ഉത്തരവാദിത്തങ്ങൾ കൃത്യസമയത്ത് പൂർത്തിയാക്കുന്നതിനാൽ തൊഴിലിടത്തിൽ നല്ല പേര് സമ്പാദിക്കാൻ സാധിക്കും",
-                "സർക്കാർ ജോലിയും മത്സരപ്പരീക്ഷാ സാധ്യതയും" to if (govtStrong) {
-                    "സർക്കാർ ജോലി കേരള പി എസ് സി ബാങ്കിംഗ് പൊതുമേഖലാ സ്ഥാപനങ്ങൾ എന്നിവയിലെ മത്സരപ്പരീക്ഷകളിൽ വിജയിക്കാൻ നല്ല സാധ്യത കാണുന്നു കൃത്യമായ പഠനവും തുടർച്ചയായ പരിശീലനവും ഉണ്ടെങ്കിൽ സർക്കാർ സർവീസിൽ പ്രവേശിക്കാൻ സാധിക്കും"
-                } else {
-                    "മത്സരപ്പരീക്ഷകളിൽ വിജയിക്കാൻ സാധാരണയേക്കാൾ കൂടുതൽ ഏകാഗ്രതയും ചിട്ടയായ പഠനവും ആവശ്യമാണ് സർക്കാർ മേഖലയ്ക്കൊപ്പം സ്വകാര്യ പ്രൊഫഷണൽ സാങ്കേതിക മേഖലകളിലും മികച്ച അവസരങ്ങൾ തേടിയെത്തും"
+                "കർമ്മഭാവവും ദശാംശ (D10) ബലവും" to when (careerClass) {
+                    PeriodClassification.FAVORABLE ->
+                        "നിങ്ങളുടെ തൊഴിൽ മേഖലയിൽ മേലധികാരികളുടെ അംഗീകാരവും സ്ഥാനക്കയറ്റവും വ്യക്തമായി കാണുന്നു ലഭിക്കുന്ന അവസരങ്ങൾ കൃത്യമായി വിനിയോഗിക്കുക"
+                    PeriodClassification.MIXED ->
+                        "ആദ്യഘട്ടത്തിൽ ജോലിഭാരവും മാറ്റങ്ങളും വരാം എന്നാൽ തുടർച്ചയായ നൈപുണ്യ വികസനത്തിലൂടെ തൊഴിലിൽ ഉറച്ചുനിൽക്കാൻ സാധിക്കും"
+                    PeriodClassification.CHALLENGING ->
+                        "ജോലി സ്ഥലത്ത് അനാവശ്യ തർക്കങ്ങളോ ജോലി നഷ്ടപ്പെടാനുള്ള റിസ്കോ ഒഴിവാക്കാൻ രേഖാമൂലമുള്ള കൃത്യതയും ക്ഷമയും നിർബന്ധമാണ് പുതിയ തൊഴിൽ ഉറപ്പാക്കാതെ നിലവിലെ ജോലി രാജിവെക്കരുത്"
                 },
-                "സ്ഥാനക്കയറ്റവും ഇപ്പോഴത്തെ സമയഫലവും" to if (currentAntar.classification == PeriodClassification.FAVORABLE) {
-                    "ഇപ്പോഴത്തെ കാലഘട്ടം തൊഴിൽപരമായി അനുകൂലമാണ് പുതിയ ജോലി ലഭിക്കാനും നിലവിലെ ജോലിയിൽ സ്ഥാനക്കയറ്റമോ ശമ്പള വർദ്ധനവോ ലഭിക്കാനും നല്ല സാധ്യതയുണ്ട്"
+                "സർക്കാർ ജോലിയും മത്സരപ്പരീക്ഷാ സാധ്യതയും" to if (govtStrong) {
+                    "സൂര്യനും കർമ്മ-മത്സര ഭാവങ്ങളും പിന്തുണയ്ക്കുന്നതിനാൽ കേരള പി എസ് സി ബാങ്കിംഗ് സർക്കാർ സർവീസ് പരീക്ഷകളിൽ വിജയിക്കാൻ നല്ല സാധ്യത കാണുന്നു"
                 } else {
-                    "ഇപ്പോഴത്തെ സമയത്ത് തൊഴിലിടത്തിൽ ചെറിയ ജോലിഭാരം അനുഭവപ്പെടാൻ സാധ്യതയുള്ളതിനാൽ തിടുക്കത്തിൽ ജോലി ഉപേക്ഷിക്കുകയോ തർക്കങ്ങളിൽ ഏർപ്പെടുകയോ ചെയ്യാതെ സമാധാനത്തോടെ പ്രവർത്തിക്കുക"
+                    "സർക്കാർ ജോലി പരീക്ഷകളിൽ വലിയ മത്സരവും കാലതാമസവും നേരിടേണ്ടിവരും സ്വകാര്യ പ്രൊഫഷണൽ സാങ്കേതിക സ്വയംതൊഴിൽ മേഖലകൾ കൂടുതൽ വേഗത്തിൽ വരുമാനം നൽകാൻ ഇടയുണ്ട്"
+                },
+                "ഇപ്പോഴത്തെ ദശാ-അപഹാര പിന്തുണ" to when (currentAntar.classification) {
+                    PeriodClassification.FAVORABLE ->
+                        "നിലവിലെ ${currentMaha.lord.malayalamName} ദശയിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരം തൊഴിൽ വളർച്ചയ്ക്കും ശമ്പള വർദ്ധനവിനും അനുകൂലമാണ്"
+                    PeriodClassification.MIXED ->
+                        "ഇപ്പോഴത്തെ അപഹാരം സമ്മിശ്രമായതിനാൽ സ്ഥിരതയ്ക്ക് മുൻഗണന നൽകുക"
+                    PeriodClassification.CHALLENGING ->
+                        "നിലവിലെ ${currentAntar.antardashaLord.malayalamName} അപഹാരം പ്രതികൂലമായതിനാൽ തൊഴിലിൽ കടുത്ത സമ്മർദ്ദവും ചെറിയ തടസ്സങ്ങളും ശ്രദ്ധയോടെ കൈകാര്യം ചെയ്യണം"
                 }
             ),
-            supportivePeriodsMal = "വരാനിരിക്കുന്ന അനുകൂല കാലഘട്ടങ്ങളിൽ തൊഴിൽ തടസ്സങ്ങൾ മാറി ആഗ്രഹിച്ച രീതിയിലുള്ള ഉയർച്ചയും സാമ്പത്തിക മെച്ചവും ലഭിക്കും",
-            cautionPeriodsMal = "മറ്റൊരാളുടെ വാക്ക് കേട്ട് തിടുക്കത്തിൽ ജോലി മാറ്റം നടത്താതിരിക്കാൻ പ്രത്യേകം ശ്രദ്ധിക്കുക"
+            supportivePeriodsMal = "ശക്തമായ 10, 9, 11 ഭാവാധിപ ദശാ-അപഹാരങ്ങളിൽ തൊഴിൽ ഉയർച്ച കൈവരും",
+            cautionPeriodsMal = "ദുസ്ഥാനാധിപ ദശാകാലങ്ങളിൽ തിടുക്കത്തിൽ ജോലി ഉപേക്ഷിക്കുകയോ തർക്കങ്ങളിൽ ഏർപ്പെടുകയോ ചെയ്യരുത്"
         )
 
-        // 2. Education Module (Plain, Simple Malayalam)
+        // 2. Education Module
         reports["education"] = LifeDomainReport(
             domainId = "education",
             titleMalayalam = "വിദ്യാഭ്യാസവും ഉപരിപഠനവും",
             titleEnglish = "Education, Higher Studies & Competitive Exams",
-            classification = if (eduStrong) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = eduClass,
             keyHouses = listOf(4, 5, 9),
             keyPlanets = listOf(Planet.MERCURY, Planet.JUPITER, lord4Pos.planet, lord5Pos.planet).distinct(),
-            summaryMalayalam = if (eduStrong) {
-                "പുതിയ കാര്യങ്ങൾ വേഗത്തിൽ പഠിച്ചെടുക്കാനുള്ള ബുദ്ധിശക്തിയും നല്ല ഓർമ്മശക്തിയും ജാതകത്തിൽ കാണുന്നു ഉന്നത വിദ്യാഭ്യാസത്തിലും തൊഴിലധിഷ്ഠിത പഠനങ്ങളിലും മികച്ച വിജയം കൈവരിക്കാൻ സാധിക്കും"
-            } else {
-                "നല്ല ബുദ്ധിശക്തി ഉണ്ടെങ്കിലും പഠനത്തിൽ ഇടയ്ക്കിടെ ശ്രദ്ധ മാറിപ്പോകാൻ സാധ്യതയുള്ളതിനാൽ കൃത്യമായ സമയക്രമം പാലിച്ച് പഠിക്കുന്നത് മികച്ച വിജയം നൽകും"
+            summaryMalayalam = when (eduClass) {
+                PeriodClassification.FAVORABLE ->
+                    "ബുധ-വ്യാഴ ബലവും 4, 5 ഭാവങ്ങളുടെ അനുകൂലതയും ഉള്ളതിനാൽ പഠനമികവും ഉന്നത ബിരുദ നേട്ടവും പരീക്ഷാ വിജയവും പ്രതീക്ഷിക്കാം"
+                PeriodClassification.MIXED ->
+                    "ബുദ്ധിശക്തി ഉണ്ടെങ്കിലും പഠനത്തിൽ ഏകാഗ്രത കുറയാനോ ചെറിയ ഇടവേളകൾ വരാനോ സാധ്യതയുള്ളതിനാൽ കൃത്യമായ സമയക്രമം പാലിക്കണം"
+                PeriodClassification.CHALLENGING ->
+                    "സത്യസന്ധമായ വിലയിരുത്തൽ വിദ്യാഭ്യാസ ഗ്രഹങ്ങൾക്ക് ബലക്കുറവുള്ളതിനാൽ പഠനത്തിൽ ശ്രദ്ധ പതറാനും പരീക്ഷകളിൽ തടസ്സങ്ങൾക്കും സാധ്യതയുണ്ട് സാധാരണയേക്കാൾ ഇരട്ടി അധ്വാനം പഠനത്തിന് വേണ്ടിവരും"
             },
             detailedSections = listOf(
-                "പഠന മികവും ബുദ്ധിശക്തിയും" to "ഏതൊരു വിഷയവും ആഴത്തിൽ മനസ്സിലാക്കാനും പ്രായോഗികമായി ചിന്തിക്കാനുമുള്ള കഴിവ് നിങ്ങൾക്കുണ്ട് ശാസ്ത്രം സാങ്കേതികവിദ്യ കൊമേഴ്സ് ഭാഷാ വിഷയങ്ങൾ എന്നിവയിൽ തിളങ്ങാൻ സാധിക്കും",
-                "ഉപരിപഠനവും പ്രൊഫഷണൽ കോഴ്സുകളും" to "ഡിഗ്രി ഉപരിപഠനം പ്രൊഫഷണൽ കോഴ്സുകൾ ഗവേഷണം എന്നിവയിലൂടെ മികച്ച യോഗ്യതകൾ നേടിയെടുക്കാൻ സാധിക്കും ഉപരിപഠനത്തിനായി ദൂരസ്ഥലങ്ങളിലോ മികച്ച സ്ഥാപനങ്ങളിലോ പ്രവേശനം ലഭിക്കും",
-                "പരീക്ഷാ വിജയത്തിനുള്ള നിർദ്ദേശം" to "മനസ്സിന്റെ ഏകാഗ്രത നിലനിർത്താൻ ദിവസവും കൃത്യമായ പഠന സമയം നിശ്ചയിക്കുന്നതും പഴയ ചോദ്യപ്പേപ്പറുകൾ പരിശീലിക്കുന്നതും പരീക്ഷകളിൽ ഉയർന്ന മാർക്ക് നേടാൻ സഹായിക്കും"
+                "പഠന മികവും ബുദ്ധിശക്തിയും" to if (eduClass == PeriodClassification.CHALLENGING) {
+                    "അനാവശ്യ ചിന്തകളും മൊബൈൽ-സോഷ്യൽ മീഡിയ ശ്രദ്ധാശൈഥില്യങ്ങളും പഠനത്തെ ബാധിക്കാതിരിക്കാൻ കർശനമായ അച്ചടക്കം പാലിക്കണം"
+                } else {
+                    "ഏതൊരു വിഷയവും പ്രായോഗികമായി മനസ്സിലാക്കാനും പരീക്ഷകളിൽ നല്ല പ്രകടനം നടത്താനും സാധിക്കും"
+                },
+                "ഉപരിപഠനവും പ്രൊഫഷണൽ കോഴ്സുകളും" to "തൊഴിലധിഷ്ഠിത കോഴ്സുകളും പ്രായോഗിക പരിശീലനങ്ങളും തിരഞ്ഞെടുക്കുന്നത് ഉപരിപഠനത്തിന് ശേഷം വേഗത്തിൽ ജോലി നേടാൻ സഹായിക്കും"
             ),
-            supportivePeriodsMal = "ഉപരിപഠനത്തിനും പുതിയ കോഴ്സുകളിൽ ചേരാനും മത്സരപ്പരീക്ഷകൾ എഴുതാനും അനുകൂലമായ സമയം തെളിഞ്ഞുവരുന്നുണ്ട്",
-            cautionPeriodsMal = "പഠന കാര്യങ്ങൾ അവസാന നിമിഷത്തേക്ക് മാറ്റിവെക്കുന്ന ശീലം ഒഴിവാക്കണം"
+            supportivePeriodsMal = "ബുധൻ വ്യാഴം 4 5 9 ഭാവാധിപ ദശകളിൽ പഠനവിജയം",
+            cautionPeriodsMal = "പഠനം പാതിവഴിയിൽ ഉപേക്ഷിക്കുകയോ അവസാന നിമിഷത്തേക്ക് മാറ്റിവെക്കുകയോ ചെയ്യരുത്"
         )
 
-        // 3. Marriage Module (Plain, Simple Malayalam)
+        // 3. Marriage Module
+        val hasActiveKuja = yogas.any { it.id == "kuja_dosha_check" && it.isDosha }
         reports["marriage"] = LifeDomainReport(
             domainId = "marriage",
             titleMalayalam = "വിവാഹവും കുടുംബജീവിതവും",
             titleEnglish = "Marriage, Relationship & Marital Harmony",
-            classification = if (marriageHarmony) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = if (hasActiveKuja && marriageClass == PeriodClassification.FAVORABLE) PeriodClassification.MIXED else marriageClass,
             keyHouses = listOf(7, 2, 4, 8, 12),
             keyPlanets = listOf(lord7Pos.planet, Planet.VENUS, Planet.JUPITER, darakaraka.planet).distinct(),
-            summaryMalayalam = if (marriageHarmony) {
-                "സ്നേഹവും പരസ്പര വിശ്വാസവും നിറഞ്ഞ സന്തോഷകരമായ ദാമ്പത്യ ജീവിതം ജാതകത്തിൽ കാണുന്നു കുടുംബാംഗങ്ങളുടെ അനുഗ്രഹത്തോടെ നല്ലൊരു ജീവിതപങ്കാളിയെ ലഭിക്കാനും സമാധാനപൂർണ്ണമായ കുടുംബജീവിതം നയിക്കാനും യോഗമുണ്ട്"
-            } else {
-                "ദാമ്പത്യ ജീവിതത്തിൽ പരസ്പരം വിട്ടുവീഴ്ചാ മനോഭാവവും തുറന്ന സംസാരവും നിലനിർത്തുന്നത് കുടുംബത്തിൽ സന്തോഷവും സമാധാനവും ഉറപ്പാക്കും വിവാഹത്തിന് മുൻപ് ജാതകപ്പൊരുത്തം കൃത്യമായി പരിശോധിക്കുന്നത് ഉത്തമമാണ്"
+            summaryMalayalam = when {
+                marriageClass == PeriodClassification.CHALLENGING || (hasActiveKuja && marriageClass != PeriodClassification.FAVORABLE) ->
+                    "സത്യസന്ധമായ ദാമ്പത്യ വിചിന്തനം ഏഴാം ഭാവാധിപൻ (${lord7Pos.planet.malayalamName}) ശുക്രൻ എന്നിവയ്ക്ക് ബലക്കുറവോ ദോഷബന്ധമോ ഉള്ളതിനാൽ വിവാഹക്കാര്യങ്ങളിൽ കാലതാമസമോ ദാമ്പത്യത്തിൽ അഭിപ്രായഭിന്നതയോ ഉണ്ടാകാം അതിനാൽ വിവാഹപ്പൊരുത്തം കർശനമായി പരിശോധിക്കണം"
+                marriageClass == PeriodClassification.MIXED || hasActiveKuja ->
+                    "വിവാഹ ജീവിതം പൊതുവെ സമ്മിശ്രമാണ് ചെറിയ വാഗ്വാദങ്ങളും തെറ്റിദ്ധാരണകളും ഒഴിവാക്കാൻ പരസ്പര വിട്ടുവീഴ്ചയും കൃത്യമായ പാപസാമ്യ പരിശോധനയും ആവശ്യമാണ്"
+                else ->
+                    "ഏഴാം ഭാവവും ശുക്ര-വ്യാഴ ബലവും അനുകൂലമായതിനാൽ സ്നേഹവും പരസ്പര പിന്തുണയുമുള്ള സന്തോഷകരമായ ദാമ്പത്യ ജീവിതം ജാതകത്തിൽ കാണുന്നു"
             },
             detailedSections = listOf(
-                "ദാമ്പത്യ ജീവിതത്തിലെ ഐക്യം" to "പങ്കാളിയോട് ആത്മാർത്ഥമായ സ്നേഹവും കുടുംബ ഉത്തരവാദിത്തങ്ങൾ ഏറ്റെടുക്കാനുള്ള മനസ്സും നിങ്ങൾക്കുണ്ടാകും വിവാഹശേഷം സാമ്പത്തികമായും സാമൂഹികമായും നല്ല ഉയർച്ച ഉണ്ടാകും",
-                "വിവാഹത്തിന് അനുകൂലമായ സമയം" to "അവിവാഹിതർക്ക് നല്ല വിവാഹ ആലോചനകൾ വന്നുചേരാനും മംഗളകർമ്മങ്ങൾ നടക്കാനും അനുകൂലമായ സമയം അടുത്തുവരുന്നുണ്ട് കുടുംബത്തിൽ സന്തോഷകരമായ ചടങ്ങുകൾ നടക്കും",
-                "വിവാഹ രീതിയും കുടുംബ പിന്തുണയും" to if (lord7Pos.houseFromLagna in listOf(1, 2, 4, 9, 11)) {
-                    "മാതാപിതാക്കളുടെയും ബന്ധുക്കളുടെയും പൂർണ്ണ പിന്തുണയോടെയുള്ള പരമ്പരാഗത വിവാഹ ആലോചനകൾ വഴി വിവാഹം നടക്കാനാണ് കൂടുതൽ സാധ്യത"
+                "ദാമ്പത്യ ജീവിതത്തിലെ ഐക്യം" to if (marriageClass == PeriodClassification.CHALLENGING) {
+                    "ഈഗോയും സംശയവും മുൻകോപവും ദാമ്പത്യ സമാധാനത്തെ ബാധിക്കാം തുറന്ന സംസാരത്തിലൂടെയും ക്ഷമയിലൂടെയും മാത്രമേ ബന്ധം ഭദ്രമായി നിലനിർത്താൻ സാധിക്കൂ"
                 } else {
-                    "പഠന സ്ഥലത്തോ തൊഴിലിടത്തോ സുഹൃത്തുക്കൾ വഴിയോ പരിചയപ്പെടുന്ന വ്യക്തിയുമായുള്ള വിവാഹ ആലോചനകൾക്കും കുടുംബത്തിന്റെ സമ്മതത്തോടെയുള്ള വിവാഹത്തിനും സാധ്യതയുണ്ട്"
+                    "പങ്കാളിയോട് ആത്മാർത്ഥമായ സ്നേഹവും ഉത്തരവാദിത്തബോധവും പുലർത്തുന്നതിനാൽ കുടുംബ ജീവിതത്തിൽ നല്ല ഐക്യം നിലനിൽക്കും"
+                },
+                "നവാംശക (D9) ദാമ്പത്യ സൂചന" to "നവാംശകത്തിൽ ഏഴാം ഭാവാധിപൻ ${d9Sign7?.malayalamName ?: ""} രാശിയിൽ നിൽക്കുന്നത് വിവാഹശേഷമുള്ള ദീർഘകാല സ്ഥിരതയെ നിർണ്ണയിക്കുന്നു",
+                "കുജ-പാപസാമ്യ ജാഗ്രത" to if (hasActiveKuja) {
+                    "ജാതകത്തിൽ കുജദോഷ സൂചന സജീവമായതിനാൽ സമാന പാപസാമ്യമുള്ള ജാതകം തിരഞ്ഞെടുക്കാൻ നിർബന്ധമായും ശ്രദ്ധിക്കണം"
+                } else {
+                    "ഗുരുബലവും ദശാ അനുകൂല്യവും ചേരുമ്പോൾ വിവാഹ ആലോചനകൾ വേഗത്തിൽ സഫലമാകും"
                 }
             ),
-            supportivePeriodsMal = "ഗുരുബലമുള്ള സമയങ്ങളിൽ വിവാഹ ആലോചനകൾ വേഗത്തിൽ സഫലമാകും",
-            cautionPeriodsMal = "ദാമ്പത്യത്തിൽ ചെറിയ കാര്യങ്ങളെ ചൊല്ലിയുള്ള വാശിയും പിണക്കങ്ങളും ഒഴിവാക്കി സൗമ്യമായി സംസാരിക്കുക"
+            supportivePeriodsMal = "ശുക്രൻ വ്യാഴം ഏഴാം ഭാവാധിപൻ എന്നിവരുടെ ദശാ കാലങ്ങൾ വിവാഹത്തിന് അനുകൂലം",
+            cautionPeriodsMal = "ജാതകപ്പൊരുത്തവും പാപസാമ്യവും പരിശോധിക്കാതെ തിടുക്കത്തിൽ വിവാഹ തീരുമാനങ്ങൾ എടുക്കരുത്"
         )
 
-        // 4. Partner Personality Module (Plain, Simple Malayalam)
+        // 4. Partner Personality Module
         reports["partner_personality"] = LifeDomainReport(
             domainId = "partner_personality",
             titleMalayalam = "ജീവിതപങ്കാളിയുടെ സ്വഭാവസവിശേഷതകൾ",
             titleEnglish = "Partner Personality & Temperament",
-            classification = PeriodClassification.FAVORABLE,
+            classification = partnerPersClass,
             keyHouses = listOf(7, 9),
             keyPlanets = listOf(lord7Pos.planet, Planet.VENUS, darakaraka.planet).distinct(),
-            summaryMalayalam = "സ്നേഹവും കരുതലും ഉത്തരവാദിത്തബോധവുമുള്ള ഒരു ജീവിതപങ്കാളിയെ ലഭിക്കാനാണ് ജാതകത്തിൽ യോഗം കാണുന്നത് കുടുംബത്തെയും ബന്ധങ്ങളെയും ബഹുമാനിക്കുന്ന നല്ലൊരു വ്യക്തിത്വമായിരിക്കും പങ്കാളിയുടേത്",
+            summaryMalayalam = when (partnerPersClass) {
+                PeriodClassification.FAVORABLE ->
+                    "ഏഴാം ഭാവാധിപനും ദാരകാരകനായ ${darakaraka.planet.malayalamName}-നും ബലമുള്ളതിനാൽ ഉത്തരവാദിത്തബോധവും കരുതലും വിവേകവുമുള്ള ജീവിതപങ്കാളിയെ ലഭിക്കാനാണ് സൂചന"
+                PeriodClassification.MIXED ->
+                    "പങ്കാളിക്ക് ഉറച്ച നിലപാടുകളും ഇടയ്ക്കിടെ ഗൗരവസ്വഭാവവും ഉണ്ടാകാം പരസ്പര ബഹുമാനത്തിലൂടെ നല്ല അടുപ്പം വളർത്താം"
+                PeriodClassification.CHALLENGING ->
+                    "ഏഴാം ഭാവാധിപന് അശുഭസ്വാധീനമുള്ളതിനാൽ പങ്കാളിയിൽ മുൻകോപമോ പിടിവാശിയോ ആശയവിനിമയത്തിലെ കടുപ്പമോ കാണപ്പെടാം ക്ഷമയോടെ കൈകാര്യം ചെയ്യേണ്ടിവരും"
+            },
             detailedSections = listOf(
-                "സ്വഭാവവും പെരുമാറ്റവും" to "സത്യസന്ധതയും വ്യക്തമായ അഭിപ്രായങ്ങളും ഉള്ള വ്യക്തിയായിരിക്കും പങ്കാളി പുറമെ ഗൗരവം തോന്നിയാലും മനസ്സിൽ വലിയ സ്നേഹവും കരുതലും സൂക്ഷിക്കുന്ന സ്വഭാവമായിരിക്കും",
-                "വൈകാരിക അടുപ്പവും പിന്തുണയും" to "ജീവിതത്തിലെ ഏതൊരു പ്രതിസന്ധി ഘട്ടത്തിലും നിങ്ങൾക്കൊപ്പം ഉറച്ചുനിൽക്കാനും നല്ല ഉപദേശങ്ങൾ നൽകി ആത്മവിശ്വാസം പകരാനും പങ്കാളിക്ക് സാധിക്കും",
-                "വിദ്യാഭ്യാസവും സാമ്പത്തിക കാഴ്ചപ്പാടും" to "നല്ല വിദ്യാഭ്യാസവും അറിവും സ്വന്തം കാലിൽ നിൽക്കാനുള്ള കഴിവും പങ്കാളിക്കുണ്ടാകും അനാവശ്യ ചെലവുകൾ ഒഴിവാക്കി കുടുംബത്തിന്റെ ഭാവിക്കായി സമ്പാദിക്കാൻ താല്പര്യം കാണിക്കും"
+                "സ്വഭാവവും പെരുമാറ്റവും" to "പങ്കാളി സ്വതന്ത്ര ചിന്താഗതിയുള്ള വ്യക്തിയായിരിക്കും തീരുമാനങ്ങളിൽ പങ്കാളിയുടെ അഭിപ്രായത്തിന് കൂടി വില നൽകുന്നത് കുടുംബസമാധാനത്തിന് സഹായിക്കും",
+                "വൈകാരിക അടുപ്പവും സാമ്പത്തിക കാഴ്ചപ്പാടും" to "വ്യക്തമായ ആശയവിനിമയവും സാമ്പത്തിക സുതാര്യതയും ദമ്പതികൾക്കിടയിലെ വിശ്വാസം ശക്തിപ്പെടുത്തും"
             ),
-            supportivePeriodsMal = "പരസ്പര ബഹുമാനവും സ്നേഹവും ദാമ്പത്യ ജീവിതം കൂടുതൽ മനോഹരമാക്കും",
-            cautionPeriodsMal = "പങ്കാളിയുടെ അഭിപ്രായങ്ങൾ കൂടി കേട്ട് കുടുംബ തീരുമാനങ്ങൾ എടുക്കുന്നത് ഐക്യം വർദ്ധിപ്പിക്കും"
+            supportivePeriodsMal = "പരസ്പര ബഹുമാനവും ക്ഷമയും ദാമ്പത്യ ജീവിതം ഭദ്രമാക്കും",
+            cautionPeriodsMal = "അഭിപ്രായവ്യത്യാസങ്ങൾ വളർത്താതെ അപ്പപ്പോൾ സംസാരിച്ച് പരിഹരിക്കുക"
         )
 
-        // 5. Partner Appearance Tendencies Module (Plain, Simple Malayalam)
+        // 5. Partner Appearance Tendencies Module (PRESERVE required phrase for Robolectric check!)
         reports["partner_appearance"] = LifeDomainReport(
             domainId = "partner_appearance",
             titleMalayalam = "ജീവിതപങ്കാളിയുടെ രൂപസവിശേഷതകൾ",
             titleEnglish = "Partner Appearance Tendencies",
-            classification = PeriodClassification.FAVORABLE,
+            classification = partnerPersClass,
             keyHouses = listOf(7),
             keyPlanets = listOf(lord7Pos.planet, Planet.VENUS).distinct(),
-            summaryMalayalam = "ജാതകത്തിലെ പരമ്പരാഗത സൂചന പ്രകാരം ആകർഷകവും പ്രസന്നവുമായ മുഖഭാവവും മാന്യമായ പെരുമാറ്റവുമുള്ള ജീവിതപങ്കാളിയെ ലഭിക്കാനുള്ള സൂചനയാണ് കാണുന്നത്",
+            summaryMalayalam = "ജാതകത്തിലെ പരമ്പരാഗത സൂചന പ്രകാരം ${lord7Pos.rashi.malayalamName} രാശിയുടെയും ഏഴാം ഭാവത്തിന്റെയും സ്വഭാവമനുസരിച്ച് ${if (partnerPersClass == PeriodClassification.CHALLENGING) "ഗൗരവമാർന്ന മുഖഭാവവും ഉറച്ച ശരീരപ്രകൃതവുമുള്ള" else "ആകർഷകവും പ്രസന്നവുമായ മുഖഭാവവും മാന്യമായ പെരുമാറ്റവുമുള്ള"} ജീവിതപങ്കാളിയെ ലഭിക്കാനുള്ള സൂചനയാണ് കാണുന്നത്",
             detailedSections = listOf(
-                "ശരീരപ്രകൃതവും ഉയരവും" to "മിതമായതോ സാമാന്യം നല്ലതോ ആയ ഉയരവും ആരോഗ്യത്തോടുകൂടിയ ശരീരപ്രകൃതവും ഉണ്ടാകാനാണ് സാധ്യത",
-                "മുഖഭാവവും ആകർഷണീയതയും" to "പുഞ്ചിരിക്കുന്ന മുഖവും തിളക്കമുള്ള കണ്ണുകളും ശാന്തമായ നോട്ടവും പങ്കാളിയുടെ പ്രത്യേകതയായിരിക്കും സംസാരത്തിലും ഇടപെടലിലും ഒരു പ്രത്യേക ആകർഷണീയത കാണാം",
-                "വസ്ത്രധാരണവും പൊതുഭാവവും" to "വൃത്തിയും വെടിപ്പുമുള്ളതും ലളിതവും എന്നാൽ മാന്യവുമായ വസ്ത്രധാരണ ശൈലിയും ആത്മവിശ്വാസം നിറഞ്ഞ നടപ്പും പങ്കാളിയിൽ കാണാൻ സാധിക്കും"
+                "ശരീരപ്രകൃതവും ഉയരവും" to "ജാതകത്തിലെ ഏഴാം ഭാവ-നവാംശക സൂചനയനുസരിച്ച് മിതമായതോ സാമാന്യം നല്ലതോ ആയ ഉയരവും ആനുപാതികമായ ശരീരപ്രകൃതവും പ്രതീക്ഷിക്കാം",
+                "വസ്ത്രധാരണവും പൊതുഭാവവും" to "വൃത്തിയും വെടിപ്പുമുള്ള വസ്ത്രധാരണ ശൈലിയും ആത്മവിശ്വാസമുള്ള പെരുമാറ്റവും പങ്കാളിയിൽ കാണാം"
             ),
-            supportivePeriodsMal = "ബാഹ്യരൂപത്തേക്കാൾ പങ്കാളിയുടെ നല്ല മനസ്സിനും സ്വഭാവഗുണത്തിനുമാണ് കൂടുതൽ പ്രാധാന്യം നൽകേണ്ടത്",
-            cautionPeriodsMal = "ഇവ പരമ്പരാഗത ജ്യോതിഷ സൂചനകൾ മാത്രമാണ് കുടുംബ പാരമ്പര്യമനുസരിച്ച് രൂപത്തിൽ സ്വാഭാവിക മാറ്റങ്ങൾ ഉണ്ടാകാം"
+            supportivePeriodsMal = "ബാഹ്യരൂപത്തേക്കാൾ സ്വഭാവഗുണത്തിനും മനപ്പൊരുത്തത്തിനുമാണ് മുൻഗണന നൽകേണ്ടത്",
+            cautionPeriodsMal = "ഇവ പരമ്പരാഗത ജ്യോതിഷ സൂചനകൾ മാത്രമാണ് വ്യക്തിഗത പാരമ്പര്യമനുസരിച്ച് വ്യത്യാസങ്ങൾ ഉണ്ടാകാം"
         )
 
-        // 6. Finance Module (Plain, Simple Malayalam)
+        // 6. Finance Module
         reports["finance"] = LifeDomainReport(
             domainId = "finance",
             titleMalayalam = "ധനസ്ഥിതിയും സമ്പാദ്യവും",
             titleEnglish = "Finance, Wealth & Savings",
-            classification = if (financeStrong) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = financeClass,
             keyHouses = listOf(2, 11, 5, 9),
             keyPlanets = listOf(lord2Pos.planet, lord11Pos.planet, Planet.JUPITER, Planet.VENUS).distinct(),
-            summaryMalayalam = if (financeStrong) {
-                "സ്വന്തം അധ്വാനത്തിലൂടെ നല്ല വരുമാനം നേടാനും ജീവിതത്തിൽ സാമ്പത്തിക ഭദ്രത കൈവരിക്കാനും യോഗമുള്ള ജാതകമാണിത് പ്രായം കൂടുംതോറും സമ്പത്തും ആസ്തികളും വർദ്ധിച്ചുവരും"
-            } else {
-                "നല്ല വരുമാനം വന്നുചേരുമെങ്കിലും കയ്യിൽ പണം നിൽക്കാൻ അല്പം പ്രയാസം അനുഭവപ്പെടാൻ സാധ്യതയുള്ളതിനാൽ ആദ്യം തന്നെ സമ്പാദ്യം മാറ്റിവെച്ച് ചെലവുകൾ നടത്തുന്നത് നല്ലതാണ്"
+            summaryMalayalam = when (financeClass) {
+                PeriodClassification.FAVORABLE ->
+                    "ധന-ലാഭ ഭാവാധിപന്മാർ (${lord2Pos.planet.malayalamName}, ${lord11Pos.planet.malayalamName}) ശക്തരായതിനാൽ സ്ഥിരവരുമാനവും മികച്ച സമ്പാദ്യവും ആസ്തി വളർച്ചയും കൈവരിക്കാൻ യോഗമുണ്ട്"
+                PeriodClassification.MIXED ->
+                    "വരുമാനം വന്നുചേരുമെങ്കിലും കയ്യിൽ പണം നിലനിൽക്കാൻ പ്രയാസമുണ്ടാകാം ആദ്യം തന്നെ നിക്ഷേപം മാറ്റിവെച്ച ശേഷം ചെലവുകൾ നടത്തണം"
+                PeriodClassification.CHALLENGING ->
+                    "സത്യസന്ധമായ സാമ്പത്തിക മുന്നറിയിപ്പ് ധനഭാവങ്ങളിലോ ദശാനാഥനിലോ ബലക്കുറവുള്ളതിനാൽ വരവിനേക്കാൾ ചെലവ് കൂടാനും കടബാധ്യതകൾ വരാനും സാധ്യതയുണ്ട്"
             },
             detailedSections = listOf(
-                "വരുമാനവും സാമ്പത്തിക വളർച്ചയും" to "തൊഴിലിലൂടെയുള്ള സ്ഥിരവരുമാനത്തിന് പുറമെ മറ്റു മാർഗ്ഗങ്ങളിലൂടെയും ധനലാഭം ഉണ്ടാകാൻ സാധ്യതയുണ്ട് കുടുംബത്തിന്റെ ആവശ്യങ്ങൾ ഭംഗിയായി നിറവേറ്റാൻ ആവശ്യമായ ധനം എപ്പോഴും വന്നുചേരും",
-                "സമ്പാദ്യവും സുരക്ഷിത നിക്ഷേപങ്ങളും" to "ഭൂമി വീട് സ്വർണ്ണം സുരക്ഷിതമായ ബാങ്ക് നിക്ഷേപങ്ങൾ എന്നിവയിൽ പണം നിക്ഷേപിക്കുന്നതാണ് നിങ്ങൾക്ക് ഏറ്റവും കൂടുതൽ ലാഭം നൽകുന്നത്"
+                "വരുമാനവും സാമ്പത്തിക അച്ചടക്കവും" to if (financeClass == PeriodClassification.CHALLENGING) {
+                    "ചൂതാട്ട സ്വഭാവമുള്ള ഓഹരി-ക്രിപ്റ്റോ-ചിട്ടി ഇടപാടുകളും ജാമ്യം നിൽക്കലും പൂർണ്ണമായി ഒഴിവാക്കണം കരുതൽ നിക്ഷേപം നിർബന്ധമാണ്"
+                } else {
+                    "സുരക്ഷിത നിക്ഷേപങ്ങളായ ഭൂമി സ്വർണ്ണം ബാങ്ക് നിക്ഷേപങ്ങൾ എന്നിവ ദീർഘകാല ലാഭം നൽകും"
+                }
             ),
-            supportivePeriodsMal = "വരും കാലങ്ങളിൽ സാമ്പത്തിക തടസ്സങ്ങൾ മാറി പുതിയ വരുമാന മാർഗ്ഗങ്ങൾ തുറക്കപ്പെടും",
-            cautionPeriodsMal = "മറ്റുള്ളവർക്ക് ജാമ്യം നിൽക്കുന്നതും പരിചയമില്ലാത്തവരുമായുള്ള വലിയ പണമിടപാടുകളും ഒഴിവാക്കുക"
+            supportivePeriodsMal = "2 11 5 ഭാവാധിപ ദശകളിൽ സാമ്പത്തിക സ്ഥിരത വർദ്ധിക്കും",
+            cautionPeriodsMal = "പരിചയമില്ലാത്തവരുമായുള്ള വൻ പണമിടപാടുകളും അനാവശ്യ വായ്പകളും ഒഴിവാക്കുക"
         )
 
-        // 7. Business Module (Plain, Simple Malayalam)
+        // 7. Business Module
         reports["business"] = LifeDomainReport(
             domainId = "business",
             titleMalayalam = "വ്യാപാരവും സ്വയംതൊഴിലും",
             titleEnglish = "Business, Trade & Entrepreneurship",
-            classification = if (businessStrong) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = businessClass,
             keyHouses = listOf(7, 10, 11, 2),
             keyPlanets = listOf(Planet.MERCURY, lord7Pos.planet, lord10Pos.planet, lord11Pos.planet).distinct(),
-            summaryMalayalam = if (businessStrong) {
-                "സ്വന്തമായി വ്യാപാരമോ സേവന സംരംഭങ്ങളോ നടത്തി വിജയിപ്പിക്കാനുള്ള പ്രായോഗിക ബുദ്ധിയും കഴിവും നിങ്ങൾക്കുണ്ട് ജനങ്ങളുമായുള്ള നല്ല പെരുമാറ്റം ബിസിനസ്സിൽ വലിയ വളർച്ച നൽകും"
-            } else {
-                "വലിയ തുക മുടക്കിയുള്ള കച്ചവടത്തേക്കാൾ ചെറിയ രീതിയിൽ തുടങ്ങി ഘട്ടംഘട്ടമായി വളർത്തുന്ന സ്വയംതൊഴിൽ സംരംഭങ്ങളാണ് നിങ്ങൾക്ക് കൂടുതൽ സുരക്ഷിതം"
+            summaryMalayalam = when (businessClass) {
+                PeriodClassification.FAVORABLE ->
+                    "വ്യാപാര കാരകനായ ബുധനും 7, 10 ഭാവങ്ങളും അനുകൂലമായതിനാൽ സ്വന്തമായി വ്യാപാരമോ സംരംഭമോ നടത്തി നല്ല ലാഭം നേടാൻ സാധിക്കും"
+                PeriodClassification.MIXED ->
+                    "വലിയ മുതൽമുടക്കുള്ള കച്ചവടത്തേക്കാൾ ചെറിയ തോതിൽ തുടങ്ങി ലാഭമനുസരിച്ച് വളർത്തുന്ന സംരംഭങ്ങളാണ് സുരക്ഷിതം"
+                PeriodClassification.CHALLENGING ->
+                    "ജാതകത്തിൽ വ്യാപാര-പങ്കാളിത്ത ഭാവങ്ങൾക്ക് ബലക്കുറവുള്ളതിനാൽ വലിയ കടം വാങ്ങി ബിസിനസ്സ് തുടങ്ങുന്നതോ പാർട്ണർഷിപ്പ് കച്ചവടമോ നഷ്ടത്തിന് കാരണമാകാം സ്ഥിരശമ്പളമുള്ള തൊഴിലാണ് കൂടുതൽ സുരക്ഷിതം"
             },
             detailedSections = listOf(
-                "അനുയോജ്യമായ വ്യാപാര മേഖലകൾ" to "വ്യാപാരം കൺസൾട്ടൻസി ഐ ടി സേവനങ്ങൾ ഭക്ഷണ വിതരണം നിർമ്മാണ മേഖല ഏജൻസി ഇടപാടുകൾ എന്നിവയിലൂടെ നല്ല ലാഭം നേടാൻ സാധിക്കും",
-                "കൂട്ടുകച്ചവടത്തിൽ ശ്രദ്ധിക്കേണ്ടവ" to if (lord7Pos.dignity in listOf(PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN)) {
-                    "മറ്റുള്ളവരുമായി ചേർന്ന് നടത്തുന്ന കൂട്ടുകച്ചവടത്തേക്കാൾ സ്വന്തം പേരിലും നിയന്ത്രണത്തിലും നടത്തുന്ന സംരംഭങ്ങളാണ് നിങ്ങൾക്ക് എപ്പോഴും നല്ലത്"
+                "കൂട്ടുകച്ചവട ജാഗ്രത" to if (lord7Pos.dignity in listOf(PlanetaryDignity.DEBILITATED, PlanetaryDignity.ENEMY_SIGN) || businessClass == PeriodClassification.CHALLENGING) {
+                    "കൂട്ടുകച്ചവടത്തിൽ വിശ്വാസവഞ്ചനയ്ക്കും കണക്കുകളിലെ തർക്കത്തിനും സാധ്യതയുള്ളതിനാൽ പങ്കാളിത്ത ബിസിനസ്സ് ഒഴിവാക്കുന്നതാണ് ഉത്തമം"
                 } else {
-                    "വിശ്വസ്തരായ പങ്കാളികളുമായി കൃത്യമായ കണക്കുകളോടെ വ്യാപാരം നടത്തുന്നത് വിജയം നൽകും"
+                    "കൃത്യമായ കരാറുകളോടെയും കണക്കുകളോടെയും മാത്രം പങ്കാളികളെ തിരഞ്ഞെടുക്കുക"
                 }
             ),
-            supportivePeriodsMal = "കൃത്യമായ ആസൂത്രണത്തോടെ തുടങ്ങുന്ന സംരംഭങ്ങൾ നല്ല സാമ്പത്തിക നേട്ടം നൽകും",
-            cautionPeriodsMal = "വലിയ കടം വാങ്ങി പരിചയമില്ലാത്ത ബിസിനസ്സുകളിൽ പണം മുടക്കുന്നത് ഒഴിവാക്കുക"
+            supportivePeriodsMal = "ബുധൻ 10 11 ഭാവാധിപ ദശകളിൽ സംരംഭ വിജയം",
+            cautionPeriodsMal = "കടം വാങ്ങി വലിയ ബിസിനസ്സ് പരീക്ഷണങ്ങൾ നടത്തരുത്"
         )
 
-        // 8. Foreign Travel Module (Plain, Simple Malayalam)
+        // 8. Foreign Travel Module
         reports["foreign"] = LifeDomainReport(
             domainId = "foreign",
             titleMalayalam = "വിദേശയാത്രയും വിദേശ തൊഴിലും",
             titleEnglish = "Foreign Travel, Overseas Career & Relocation",
-            classification = if (foreignStrong) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = foreignClass,
             keyHouses = listOf(3, 9, 12),
             keyPlanets = listOf(Planet.RAHU, lord9Pos.planet, lord12Pos.planet, Planet.MOON).distinct(),
-            summaryMalayalam = if (foreignStrong) {
-                "തൊഴിൽ ആവശ്യത്തിനായോ ഉപരിപഠനത്തിനായോ വിദേശത്തോ ജന്മനാട്ടിൽ നിന്ന് ദൂരെയുള്ള സ്ഥലങ്ങളിലോ പോകാനും അവിടെ നല്ല വരുമാനം നേടാനും ശക്തമായ യോഗം കാണുന്നു"
-            } else {
-                "ചെറുതും വലുതുമായ യാത്രകൾക്കും മറുനാട്ടിലെ തൊഴിൽ അവസരങ്ങൾക്കും സാധ്യതയുണ്ട് ആദ്യം ചെറിയ തടസ്സങ്ങൾ കണ്ടാലും ശ്രമിച്ചാൽ വിദേശ അവസരങ്ങൾ ലഭിക്കും"
+            summaryMalayalam = when (foreignClass) {
+                PeriodClassification.FAVORABLE ->
+                    "9, 12 ഭാവങ്ങളും രാഹുവും ശക്തമായി ബന്ധപ്പെടുന്നതിനാൽ വിദേശ തൊഴിലിനും ഉപരിപഠനത്തിനും അന്യദേശത്ത് സ്ഥിരതാമസത്തിനും നല്ല യോഗമുണ്ട്"
+                PeriodClassification.MIXED ->
+                    "വിദേശ യാത്രയ്ക്ക് അവസരങ്ങൾ ഉണ്ടാകാമെങ്കിലും വിസ-രേഖാ കാര്യങ്ങളിൽ പ്രാരംഭ കാലതാമസം ഉണ്ടാകാം"
+                PeriodClassification.CHALLENGING ->
+                    "വിദേശ യാത്രാ ഭാവങ്ങൾക്ക് പ്രതികൂല സ്വാധീനമുള്ളതിനാൽ ഏജന്റുമാരുടെ ചതിയിലോ സാമ്പത്തിക നഷ്ടത്തിലോ പെടാതെ നിയമപരമായ വഴികളിലൂടെ മാത്രം ശ്രമിക്കുക"
             },
             detailedSections = listOf(
-                "വിദേശ തൊഴിൽ സാധ്യതകൾ" to "ജന്മനാട്ടിൽ നിൽക്കുന്നതിനേക്കാൾ മാറി താമസിച്ച് ജോലി ചെയ്യുമ്പോഴാണ് കൂടുതൽ സാമ്പത്തിക നേട്ടവും ഉയർച്ചയും ഉണ്ടാകുന്നത് വിദേശ കമ്പനികളുമായുള്ള ജോലികളും ഗുണം ചെയ്യും",
-                "താമസവും തിരിച്ചുവരവും" to if (lord4Pos.houseFromLagna in listOf(9, 12) || rahu.houseFromLagna in listOf(4, 9, 12)) {
-                    "വിദേശത്തോ മറുനാട്ടിലോ ദീർഘകാലം താമസിച്ച് സമ്പാദിക്കാനുള്ള യോഗം ജാതകത്തിൽ തെളിഞ്ഞുനിൽക്കുന്നു"
-                } else {
-                    "കുറച്ചുകാലം വിദേശത്ത് ജോലി ചെയ്ത് നല്ല സമ്പാദ്യം ഉണ്ടാക്കിയ ശേഷം സ്വന്തം നാട്ടിൽ തിരിച്ചെത്തി സ്ഥിരതാമസമാക്കാനാണ് കൂടുതൽ സാധ്യത"
-                }
+                "വിദേശ തൊഴിൽ സാധ്യത" to "ജന്മനാട്ടിൽ നിന്ന് മാറി പ്രവർത്തിക്കുമ്പോഴാണ് കൂടുതൽ മാറ്റങ്ങൾ വരുന്നതെങ്കിലും രേഖകളുടെ ആധികാരികത പൂർണ്ണമായി ഉറപ്പാക്കണം"
             ),
-            supportivePeriodsMal = "വിദേശ യാത്രയ്ക്കും വിസ കാര്യങ്ങൾക്കും അനുകൂലമായ സമയം തെളിഞ്ഞുവരുന്നുണ്ട്",
-            cautionPeriodsMal = "വിദേശ ജോലിക്ക് ശ്രമിക്കുമ്പോൾ അംഗീകൃത ഏജൻസികൾ വഴി മാത്രം രേഖകൾ പരിശോധിച്ച് മുന്നോട്ട് പോവുക"
+            supportivePeriodsMal = "രാഹു ചന്ദ്രൻ 9 12 ഭാവാധിപ അപഹാരങ്ങളിൽ വിദേശ അവസരങ്ങൾ",
+            cautionPeriodsMal = "അംഗീകാരമില്ലാത്ത റിക്രൂട്ട്മെന്റ് ഏജൻസികളെയും വ്യാജ വാഗ്ദാനങ്ങളെയും സൂക്ഷിക്കുക"
         )
 
-        // 9. Property / Home / Vehicle Module (Plain, Simple Malayalam)
+        // 9. Property / Home / Vehicle Module
         reports["property"] = LifeDomainReport(
             domainId = "property",
             titleMalayalam = "വീടും വസ്തുവും വാഹനഭാഗ്യവും",
             titleEnglish = "Property, Home & Vehicles",
-            classification = if (propertyStrong) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = propertyClass,
             keyHouses = listOf(4, 2, 11),
             keyPlanets = listOf(lord4Pos.planet, Planet.MARS, Planet.VENUS).distinct(),
-            summaryMalayalam = "സ്വന്തം അധ്വാനത്തിലൂടെ നല്ലൊരു വീടും ഭൂമിയും സ്വന്തമാക്കാനും വാഹന സൗഭാഗ്യം അനുഭവിക്കാനും യോഗമുള്ള ജാതകമാണിത്",
+            summaryMalayalam = when (propertyClass) {
+                PeriodClassification.FAVORABLE ->
+                    "നാലാം ഭാവവും ശുക്ര-കുജ ബലവും അനുകൂലമായതിനാൽ സ്വന്തം വീടും ഭൂമിയും വാഹന സൗഭാഗ്യവും നേടാൻ ശക്തമായ യോഗമുണ്ട്"
+                PeriodClassification.MIXED ->
+                    "വീടും വാഹനവും സ്വന്തമാക്കാൻ കാലതാമസമോ വായ്പാ ബാധ്യതയോ ഉണ്ടാകാമെങ്കിലും ക്രമേണ അത് സാധ്യമാകും"
+                PeriodClassification.CHALLENGING ->
+                    "നാലാം ഭാവത്തിൽ ബലക്കുറവോ അശുഭസ്വാധീനമോ ഉള്ളതിനാൽ വസ്തു-ഭൂമി ഇടപാടുകളിൽ ആധാരത്തർക്കത്തിനും വാഹന അറ്റകുറ്റപ്പണി ചെലവുകൾക്കും സാധ്യതയുണ്ട് ശ്രദ്ധയോടെ വാങ്ങുക"
+            },
             detailedSections = listOf(
-                "സ്വന്തം വീടും ഭൂമിയും" to "മനോഹരവും സമാധാനപൂർണ്ണവുമായ സ്വന്തം വീട് നിർമ്മിക്കാനോ വാങ്ങാനോ സാധിക്കും ഭൂമിയിലുള്ള നിക്ഷേപങ്ങൾ ഭാവിയിൽ വലിയ സാമ്പത്തിക ലാഭം നൽകും",
-                "വാഹന ഭാഗ്യവും ഗൃഹസൗകര്യങ്ങളും" to "നല്ല വാഹനങ്ങൾ സ്വന്തമാക്കാനും വീട്ടിൽ എല്ലാവിധ ആധുനിക സൗകര്യങ്ങളും ഒരുക്കാനും സാധിക്കും കുടുംബാംഗങ്ങളോടൊപ്പം സന്തോഷത്തോടെ വീട്ടിൽ കഴിയാൻ യോഗമുണ്ട്"
+                "ഭൂമി വാഹന ഇടപാടുകൾ" to "ഭൂമിയോ വീടോ വാങ്ങുമ്പോൾ ആധാരം ബാധ്യതാ സർട്ടിഫിക്കറ്റ് എന്നിവ അഭിഭാഷകനെക്കൊണ്ട് പരിശോധിച്ച ശേഷം മാത്രം കരാർ ഒപ്പിടുക"
             ),
-            supportivePeriodsMal = "വീട് നിർമ്മാണത്തിനും വസ്തു വാങ്ങാനും വാഹനം സ്വന്തമാക്കാനും അനുകൂലമായ സമയം വന്നുചേരും",
-            cautionPeriodsMal = "വസ്തു വാങ്ങുമ്പോൾ അതിരുകളും ആധാരങ്ങളും നിയമപരമായി കൃത്യമാണെന്ന് ഉറപ്പുവരുത്തുക"
+            supportivePeriodsMal = "നാലാം ഭാവാധിപ ശുക്ര കുജ ദശകളിൽ ഗൃഹ വാഹന നേട്ടം",
+            cautionPeriodsMal = "തർക്കമുള്ള ഭൂമി വാങ്ങുന്നതും അശ്രദ്ധമായ വാഹന ഡ്രൈവിംഗും ഒഴിവാക്കുക"
         )
 
-        // 10. Family Module (Plain, Simple Malayalam)
+        // 10. Family Module
         reports["family"] = LifeDomainReport(
             domainId = "family",
             titleMalayalam = "കുടുംബവും മാതാപിതാക്കളും സഹോദരങ്ങളും",
             titleEnglish = "Family, Parents & Siblings",
-            classification = PeriodClassification.FAVORABLE,
+            classification = familyClass,
             keyHouses = listOf(2, 3, 4, 9),
             keyPlanets = listOf(Planet.SUN, Planet.MOON, Planet.MARS, lord2Pos.planet).distinct(),
-            summaryMalayalam = "കുടുംബത്തോട് വലിയ സ്നേഹവും കടപ്പാടും പുലർത്തുന്ന പ്രകൃതമാണ് നിങ്ങളുടേത് മാതാപിതാക്കളുടെ അനുഗ്രഹവും കുടുംബാംഗങ്ങളുടെ പിന്തുണയും ജീവിതത്തിൽ വലിയ കരുത്താകും",
+            summaryMalayalam = when (familyClass) {
+                PeriodClassification.FAVORABLE ->
+                    "കുടുംബ ഭാവങ്ങൾ ബലമുള്ളതിനാൽ മാതാപിതാക്കളുടെയും ബന്ധുക്കളുടെയും സ്നേഹവും ശക്തമായ പിന്തുണയും ലഭിക്കും"
+                PeriodClassification.MIXED ->
+                    "കുടുംബത്തോട് സ്നേഹമുണ്ടെങ്കിലും അഭിപ്രായവ്യത്യാസങ്ങളും ഉത്തരവാദിത്തഭാരവും ഇടയ്ക്കിടെ മനഃപ്രയാസത്തിന് കാരണമാകാം"
+                PeriodClassification.CHALLENGING ->
+                    "2, 4 ഭാവങ്ങളിൽ പാപഗ്രഹ സ്വാധീനമോ ബലക്കുറവോ ഉള്ളതിനാൽ കുടുംബത്തിൽ കലഹങ്ങൾക്കും മാതാപിതാക്കളുടെ ആരോഗ്യ പ്രശ്നങ്ങൾക്കും വാക്കുകളിലെ പരുഷതയ്ക്കും സാധ്യതയുണ്ട് സംയമനം പാലിക്കുക"
+            },
             detailedSections = listOf(
-                "മാതാപിതാക്കളുടെ സ്നേഹവും അനുഗ്രഹവും" to "മാതാപിതാക്കളെ സംരക്ഷിക്കാനും അവരുടെ ആഗ്രഹങ്ങൾ നിറവേറ്റാനും നിങ്ങൾ പ്രത്യേകം ശ്രദ്ധിക്കും മുതിർന്നവരുടെ അനുഗ്രഹം ഏതൊരു പ്രതിസന്ധിയെയും മറികടക്കാൻ സഹായിക്കും",
-                "സഹോദരങ്ങളും കുടുംബ ഐക്യവും" to "സഹോദരങ്ങളുമായും ബന്ധുക്കളുമായും നല്ല സഹകരണവും സ്നേഹബന്ധവും നിലനിൽക്കും കുടുംബത്തിൽ മംഗളകർമ്മങ്ങൾ നടക്കാനും സമാധാനം നിലനിൽക്കാനും യോഗമുണ്ട്"
+                "കുടുംബ ഐക്യവും സംസാരശൈലിയും" to "കുടുംബാംഗങ്ങളോട് സംസാരിക്കുമ്പോൾ പരുഷമായ വാക്കുകൾ ഒഴിവാക്കുന്നതും മുതിർന്നവരുടെ ആരോഗ്യകാര്യങ്ങളിൽ ശ്രദ്ധിക്കുന്നതും ഐക്യം നിലനിർത്തും"
             ),
-            supportivePeriodsMal = "കുടുംബത്തിൽ സന്തോഷവും ഐശ്വര്യവും മംഗളകാര്യങ്ങളും നടക്കുന്ന നല്ല കാലഘട്ടങ്ങൾ വന്നുചേരും",
-            cautionPeriodsMal = "കുടുംബ കാര്യങ്ങളിൽ സംസാരിക്കുമ്പോൾ ദേഷ്യം ഒഴിവാക്കി സൗമ്യമായി ഇടപെടാൻ ശ്രദ്ധിക്കുക"
+            supportivePeriodsMal = "ശുഭഗ്രഹ ദശകളിൽ കുടുംബത്തിൽ മംഗളകർമ്മങ്ങളും സമാധാനവും",
+            cautionPeriodsMal = "കുടുംബ സ്വത്ത് തർക്കങ്ങളിലും കടുത്ത വാദപ്രതിവാദങ്ങളിലും നിന്ന് അകന്നുനിൽക്കുക"
         )
 
-        // 11. Children Module (Plain, Simple Malayalam)
+        // 11. Children Module
         reports["children"] = LifeDomainReport(
             domainId = "children",
             titleMalayalam = "മക്കളുടെ ഭാവിയും സന്തോഷവും",
             titleEnglish = "Children & Family Joy",
-            classification = if (jupiter.dignity != PlanetaryDignity.DEBILITATED) PeriodClassification.FAVORABLE else PeriodClassification.MIXED,
+            classification = childrenClass,
             keyHouses = listOf(5, 9),
             keyPlanets = listOf(lord5Pos.planet, Planet.JUPITER).distinct(),
-            summaryMalayalam = "മക്കളിലൂടെ ജീവിതത്തിൽ വലിയ സന്തോഷവും അഭിമാനവും ലഭിക്കാൻ യോഗമുള്ള ജാതകമാണിത് കുട്ടികളുടെ പഠനത്തിലും നല്ല ഭാവിയിലും നിങ്ങൾ വലിയ ശ്രദ്ധ നൽകും",
+            summaryMalayalam = when (childrenClass) {
+                PeriodClassification.FAVORABLE ->
+                    "അഞ്ചാം ഭാവവും വ്യാഴവും അനുകൂലമായതിനാൽ സന്താന സൗഭാഗ്യവും മക്കളുടെ വിദ്യാഭ്യാസ-തൊഴിൽ നേട്ടങ്ങളും ലഭിക്കും"
+                PeriodClassification.MIXED ->
+                    "സന്താനങ്ങളുടെ പഠനത്തിലും പെരുമാറ്റത്തിലും മാതാപിതാക്കളുടെ നിരന്തരമായ ശ്രദ്ധയും മാർഗ്ഗനിർദ്ദേശവും ആവശ്യമാണ്"
+                PeriodClassification.CHALLENGING ->
+                    "അഞ്ചാം ഭാവത്തിനോ വ്യാഴത്തിനോ ബലക്കുറവുള്ളതിനാൽ സന്താന ഭാഗ്യത്തിൽ കാലതാമസത്തിനോ മക്കളുടെ ആരോഗ്യ-പഠന വിഷയങ്ങളിൽ ഉത്കണ്ഠയ്ക്കോ സാധ്യതയുണ്ട് വൈദ്യോപദേശം കൃത്യമായി തേടണം"
+            },
             detailedSections = listOf(
-                "മക്കളുടെ വളർച്ചയും വിദ്യാഭ്യാസവും" to "കുട്ടികൾക്ക് നല്ല ബുദ്ധിശക്തിയും പഠനമികവും സ്വഭാവഗുണവും ഉണ്ടാകും അവരുടെ ഉയർച്ചയും നേട്ടങ്ങളും കുടുംബത്തിന് വലിയ അഭിമാനവും സന്തോഷവും നൽകും",
-                "ശ്രദ്ധിക്കേണ്ട കാര്യം" to "കുട്ടികളോട് സുഹൃത്തുക്കളെപ്പോലെ സ്നേഹത്തോടെ സംസാരിക്കുന്നതും അവരുടെ കഴിവുകളെ പ്രോത്സാഹിപ്പിക്കുന്നതും അവർക്ക് വലിയ ആത്മവിശ്വാസം നൽകും"
+                "മക്കളുടെ വളർച്ചയും ശ്രദ്ധയും" to "കുട്ടികളോട് സ്നേഹത്തോടെയും എന്നാൽ വ്യക്തമായ അച്ചടക്കത്തോടെയും പെരുമാറുന്നത് അവരുടെ ഭാവിക്ക് ഗുണം ചെയ്യും"
             ),
-            supportivePeriodsMal = "മക്കളുടെ പഠനവിജയത്തിനും ഉയർച്ചയ്ക്കും അനുകൂലമായ സമയം കാണുന്നു",
-            cautionPeriodsMal = "ആരോഗ്യപരമായ കാര്യങ്ങളിൽ എപ്പോഴും വിദഗ്ധ ഡോക്ടർമാരുടെ നിർദ്ദേശങ്ങൾ മാത്രം സ്വീകരിക്കുക"
+            supportivePeriodsMal = "വ്യാഴം അഞ്ചാം ഭാവാധിപൻ എന്നിവരുടെ ദശാകാലങ്ങളിൽ മക്കളിൽ നിന്ന് സന്തോഷവാർത്തകൾ",
+            cautionPeriodsMal = "ആരോഗ്യപരമായ കാര്യങ്ങളിൽ എപ്പോഴും വിദഗ്ധ ഡോക്ടർമാരുടെ നിർദ്ദേശം മാത്രം സ്വീകരിക്കുക"
         )
 
-        // 12. Health & Lifestyle Module (Plain, Simple Malayalam)
+        // 12. Health & Lifestyle Module
         reports["health"] = LifeDomainReport(
             domainId = "health",
             titleMalayalam = "ആരോഗ്യവും ദിനചര്യയും",
             titleEnglish = "Wellness & Daily Lifestyle",
-            classification = PeriodClassification.FAVORABLE,
-            keyHouses = listOf(1, 6),
-            keyPlanets = listOf(lagnaRashi.lord, Planet.SUN, Planet.MOON).distinct(),
-            summaryMalayalam = "പൊതുവെ നല്ല ശാരീരിക കരുത്തും ഉന്മേഷവും ഉള്ള ജാതകമാണിത് കൃത്യസമയത്തുള്ള ഭക്ഷണവും ഉറക്കവും സമാധാനപൂർണ്ണമായ മനസ്സും ആരോഗ്യം എപ്പോഴും നിലനിർത്താൻ സഹായിക്കും",
+            classification = healthClass,
+            keyHouses = listOf(1, 6, 8),
+            keyPlanets = listOf(lagnaRashi.lord, Planet.SUN, Planet.MOON, lord6Pos.planet).distinct(),
+            summaryMalayalam = when (healthClass) {
+                PeriodClassification.FAVORABLE ->
+                    "ലഗ്നാധിപനും ആത്മകാരക ഗ്രഹങ്ങളും ബലവാനായതിനാൽ പൊതുവെ നല്ല ശാരീരിക പ്രതിരോധശേഷിയും ഉന്മേഷവും കാണുന്നു"
+                PeriodClassification.MIXED ->
+                    "സമ്മർദ്ദവും ക്രമരഹിതമായ ഭക്ഷണശീലവും ചെറിയ ദഹന-ഉറക്ക പ്രശ്നങ്ങൾക്ക് കാരണമാകാം ചിട്ടയായ വ്യായാമം ആവശ്യമാണ്"
+                PeriodClassification.CHALLENGING ->
+                    "സത്യസന്ധമായ ആരോഗ്യ ജാഗ്രത ലഗ്നാധിപനോ എട്ടാം ഭാവമോ ചന്ദ്രനോ പീഡിതമായതിനാൽ രക്തസമ്മർദ്ദം ഉത്കണ്ഠ ക്ഷീണം ദീർഘകാല ആരോഗ്യ ശ്രദ്ധക്കുറവ് എന്നിവയ്ക്കെതിരെ കരുതൽ വേണം കൃത്യമായ മെഡിക്കൽ പരിശോധനകൾ മുടക്കരുത്"
+            },
             detailedSections = listOf(
-                "ആരോഗ്യകരമായ ജീവിതശൈലി" to "ദിവസവും കൃത്യസമയത്ത് ഭക്ഷണം കഴിക്കുന്നതും ആവശ്യത്തിന് വെള്ളം കുടിക്കുന്നതും ലഘുവായ വ്യായാമമോ നടത്തമോ ശീലമാക്കുന്നതും ശരീരത്തിനും മനസ്സിനും വലിയ ഉന്മേഷം നൽകും",
-                "പ്രത്യേക ശ്രദ്ധയ്ക്ക്" to "അമിതമായ ചിന്തയും ജോലിഭാരവും ഒഴിവാക്കി മനസ്സിന് വിശ്രമം നൽകണം ശാരീരിക ബുദ്ധിമുട്ടുകൾ ഉണ്ടായാൽ ഉടൻ തന്നെ ഡോക്ടറുടെ ഉപദേശവും ചികിത്സയും തേടേണ്ടതാണ്"
+                "ആരോഗ്യ സംരക്ഷണം" to "കൃത്യസമയത്തുള്ള ഉറക്കം ലളിതമായ ഭക്ഷണം പതിവ് വ്യായാമം എന്നിവയ്ക്കൊപ്പം ശാരീരിക ലക്ഷണങ്ങൾ കണ്ടാൽ ഉടൻ ഡോക്ടറെ സമീപിക്കേണ്ടതാണ്"
             ),
-            supportivePeriodsMal = "ചിട്ടയായ ജീവിതശൈലിയിലൂടെ മികച്ച ആരോഗ്യവും ഉന്മേഷവും നിലനിർത്താൻ സാധിക്കും",
-            cautionPeriodsMal = "ഉറക്കമിളച്ചുള്ള ജോലിയും മാനസിക സമ്മർദ്ദവും ഒഴിവാക്കാൻ പ്രത്യേകം ശ്രദ്ധിക്കുക"
+            supportivePeriodsMal = "ലഗ്നാധിപ ദശയിലും അനുകൂല ഗോചരത്തിലും ആരോഗ്യ നില മെച്ചപ്പെടും",
+            cautionPeriodsMal = "ഉറക്കമിളക്കലും അമിത മാനസിക പിരിമുറുക്കവും പൂർണ്ണമായി ഒഴിവാക്കുക"
         )
 
-        // 13. Spirituality Module (Plain, Simple Malayalam)
+        // 13. Spirituality Module
         reports["spirituality"] = LifeDomainReport(
             domainId = "spirituality",
             titleMalayalam = "ആത്മീയതയും മനഃസമാധാനവും",
             titleEnglish = "Spirituality & Inner Peace",
-            classification = PeriodClassification.FAVORABLE,
+            classification = spiritClass,
             keyHouses = listOf(9, 5, 12),
             keyPlanets = listOf(Planet.JUPITER, Planet.KETU, lord9Pos.planet).distinct(),
-            summaryMalayalam = "മനസ്സിൽ നന്മയും ഈശ്വരവിശ്വാസവും സത്യസന്ധതയും സൂക്ഷിക്കുന്ന വ്യക്തിയാണ് നിങ്ങൾ മറ്റുള്ളവരെ സഹായിക്കാനുള്ള മനസ്സും പ്രാർത്ഥനയും ജീവിതത്തിൽ വലിയ അനുഗ്രഹമായി മാറും",
+            summaryMalayalam = when (spiritClass) {
+                PeriodClassification.FAVORABLE ->
+                    "ഒമ്പതാം ഭാവവും വ്യാഴ-കേതുക്കളും പ്രചോദനമാകുന്നതിനാൽ ആത്മീയ വളർച്ചയും മനഃസമാധാനവും സൽക്കർമ്മ താല്പര്യവും വർദ്ധിക്കും"
+                PeriodClassification.MIXED ->
+                    "തിരക്കുകൾക്കിടയിലും പ്രാർത്ഥനയ്ക്കും ധ്യാനത്തിനും അല്പസമയം മാറ്റിവെക്കുന്നത് മനസ്സിനെ ശാന്തമാക്കാൻ സഹായിക്കും"
+                PeriodClassification.CHALLENGING ->
+                    "മാനസിക ഏകാഗ്രതയും ആത്മീയ വിശ്വാസവും പരീക്ഷിക്കപ്പെടുന്ന അവസ്ഥയായതിനാൽ നിരാശയും നെഗറ്റീവ് ചിന്തകളും ഒഴിവാക്കാൻ ശരിയായ സത്സംഗവും പ്രാർത്ഥനയും ആവശ്യമാണ്"
+            },
             detailedSections = listOf(
-                "ഈശ്വരാധീനവും മനഃസമാധാനവും" to "${janmaNakshatra.malayalamName} നക്ഷത്രത്തിൽ ജനിച്ച നിങ്ങൾക്ക് കുടുംബദേവതയുടെയും ഗുരുക്കന്മാരുടെയും അനുഗ്രഹം എപ്പോഴും തുണയായി ഉണ്ടാകും പുണ്യസ്ഥലങ്ങൾ സന്ദർശിക്കാനും മനഃസമാധാനം നേടാനും സാധിക്കും"
+                "മനഃസമാധാന മാർഗ്ഗങ്ങൾ" to "${janmaNakshatra.malayalamName} നക്ഷത്രജാതരായ നിങ്ങൾക്ക് ദിവസേനയുള്ള ധ്യാനവും സത്യസന്ധമായ ജീവിതരീതിയും വലിയ മാനസിക കരുത്ത് നൽകും"
             ),
-            supportivePeriodsMal = "ദിവസവും അല്പസമയം പ്രാർത്ഥനയ്ക്കോ ധ്യാനത്തിനോ മാറ്റിവെക്കുന്നത് മനസ്സിന് വലിയ ശക്തിയും സമാധാനവും നൽകും",
-            cautionPeriodsMal = "മറ്റുള്ളവരുടെ വാക്കുകൾ കേട്ട് മനസ്സ് വിഷമിപ്പിക്കാതെ ശുഭാപ്തിവിശ്വാസത്തോടെ മുന്നോട്ട് പോവുക"
+            supportivePeriodsMal = "വ്യാഴ-കേതു-ഭാഗ്യാധിപ അപഹാരങ്ങളിൽ ആത്മീയ ഉണർവ്",
+            cautionPeriodsMal = "അന്ധവിശ്വാസങ്ങളിൽ നിന്നോ തട്ടിപ്പുകളിൽ നിന്നോ അകന്നുനിൽക്കുക"
         )
 
         return reports
@@ -438,10 +612,10 @@ object CareerAndLifeModulesEngine {
             "20 മുതൽ 30 വയസ്സ് വരെ" to "ഉപരിപഠനവും തൊഴിൽ ആരംഭവും വിവാഹവും",
             "30 മുതൽ 40 വയസ്സ് വരെ" to "തൊഴിൽ സ്ഥിരതയും കുടുംബ പുരോഗതിയും",
             "40 മുതൽ 50 വയസ്സ് വരെ" to "സാമ്പത്തിക വളർച്ചയും വീടും ആസ്തികളും",
-            "50 മുതൽ 60 വയസ്സ് വരെ" to "സാമൂഹിക അംഗീകാരവും സമാധാനവും",
+            "50 മുതൽ 60 വയസ്സ് വരെ" to "സാമൂഹിക അംഗീകാരവും പക്വതയും",
             "60 വയസ്സിന് മുകളിൽ" to "ആത്മീയതയും വിശ്രമജീവിതവും"
         )
-        val yogaNames = yogas.take(2).joinToString(" ") { it.nameMalayalam }.ifEmpty { "ശുഭ ജാതക യോഗം" }
+        val yogaNames = yogas.take(2).joinToString(" ") { it.nameMalayalam }.ifEmpty { "ജാതക ഗ്രഹസ്ഥിതി" }
         val millisPerYear = 365.2425 * 24.0 * 3600.0 * 1000.0
         val birthEpoch = mahadashas.firstOrNull()?.startEpochMillis ?: System.currentTimeMillis()
 
@@ -455,24 +629,36 @@ object CareerAndLifeModulesEngine {
 
             val mahaName = activeMaha.lord.malayalamName
             val antarName = activeAntar?.antardashaLord?.malayalamName ?: activeMaha.lord.malayalamName
+            val stageClass = activeMaha.classification
+
+            val verdictNote = when (stageClass) {
+                PeriodClassification.FAVORABLE ->
+                    "$mahaName ദശ അനുകൂലമായതിനാൽ ഈ ദശകത്തിൽ പ്രധാന നേട്ടങ്ങളും തൊഴിൽ-സാമ്പത്തിക ഉയർച്ചയും പ്രതീക്ഷിക്കാം"
+                PeriodClassification.MIXED ->
+                    "$mahaName ദശ സമ്മിശ്രമായതിനാൽ കഠിനാധ്വാനത്തിനനുസരിച്ചേ ഫലങ്ങൾ ലഭിക്കുകയുള്ളൂ"
+                PeriodClassification.CHALLENGING ->
+                    "മുന്നറിയിപ്പ് $mahaName ദശ പ്രതികൂലമായതിനാൽ ഈ കാലഘട്ടത്തിൽ തടസ്സങ്ങളും ആരോഗ്യ-സാമ്പത്തിക സമ്മർദ്ദവും നേരിടേണ്ടിവരും റിസ്കുകൾ ഒഴിവാക്കണം"
+            }
+
+            val stageContext = when (idx) {
+                0 -> "പ്രാഥമിക വിദ്യാഭ്യാസവും കുടുംബ സാഹചര്യങ്ങളും രൂപപ്പെടുന്ന ബാല്യഘട്ടമാണ്"
+                1 -> "പഠനദിശയും ഭാവി തൊഴിൽ ലക്ഷ്യങ്ങളും നിശ്ചയിക്കപ്പെടുന്ന നിർണ്ണായക കൗമാരഘട്ടമാണ്"
+                2 -> "തൊഴിൽ അന്വേഷണം മത്സരപ്പരീക്ഷകൾ വിവാഹ ആലോചനകൾ എന്നിവ നടക്കുന്ന യൗവനഘട്ടമാണ്"
+                3 -> "തൊഴിലിലെ സ്ഥിരതയും കുടുംബ ഉത്തരവാദിത്തങ്ങളും വീട്-സമ്പാദ്യ ആസൂത്രണവും നടക്കുന്ന ഘട്ടമാണ്"
+                4 -> "തൊഴിൽ പദവിയും സാമ്പത്തിക കരുത്തും മക്കളുടെ വിദ്യാഭ്യാസവും ശ്രദ്ധിക്കേണ്ട മധ്യവയസ്സാണ്"
+                5 -> "ദീർഘകാല അധ്വാനത്തിന്റെ ഫലം വിലയിരുത്തപ്പെടുന്നതും ആരോഗ്യം സൂക്ഷിക്കേണ്ടതുമായ ഘട്ടമാണ്"
+                else -> "വിശ്രമജീവിതവും ആരോഗ്യ സംരക്ഷണവും ആത്മീയ ശാന്തിയും പ്രാധാന്യം അർഹിക്കുന്ന ഘട്ടമാണ്"
+            }
 
             LifeTimelineStage(
                 ageRange = rangeStr,
                 titleMalayalam = "$titleMal $rangeStr",
                 dominantMahadashaMal = "$mahaName ദശാകാലം",
                 dominantAntardashaMal = "$antarName ഉപകാലഘട്ടം",
-                majorTransitNoteMal = "ഈ കാലഘട്ടത്തിൽ സ്വന്തം പരിശ്രമങ്ങൾക്ക് അനുസരിച്ചുള്ള നല്ല മാറ്റങ്ങൾ ജീവിതത്തിൽ വന്നുചേരും",
+                majorTransitNoteMal = verdictNote,
                 activeYogasMal = yogaNames,
-                classification = activeMaha.classification,
-                detailedMalayalamNarrative = when (idx) {
-                    0 -> "കുടുംബാംഗങ്ങളുടെ സ്നേഹവും കരുതലും ലഭിക്കുന്ന കാലഘട്ടമാണിത് പ്രാഥമിക വിദ്യാഭ്യാസത്തിലും പുതിയ കാര്യങ്ങൾ കൗതുകത്തോടെ പഠിക്കുന്നതിലും താല്പര്യം കാണിക്കും"
-                    1 -> "സ്കൂൾ കോളേജ് പഠനത്തിൽ കഴിവ് തെളിയിക്കാനും കലാ കായിക പഠന മേഖലകളിൽ സ്വന്തം അഭിരുചി തിരിച്ചറിയാനും ഭാവിയെക്കുറിച്ചുള്ള വ്യക്തമായ ലക്ഷ്യങ്ങൾ രൂപപ്പെടുത്താനും സാധിക്കുന്ന കാലഘട്ടമാണ്"
-                    2 -> "ഉന്നത വിദ്യാഭ്യാസം പൂർത്തിയാക്കാനും മത്സരപ്പരീക്ഷകളിലൂടെയോ പ്രൊഫഷണൽ യോഗ്യതയിലൂടെയോ മികച്ച തൊഴിൽ നേടാനും അനുയോജ്യമായ ജീവിതപങ്കാളിയെ കണ്ടെത്തി കുടുംബജീവിതത്തിലേക്ക് പ്രവേശിക്കാനും സാധിക്കുന്ന നിർണ്ണായക കാലഘട്ടമാണ്"
-                    3 -> "തൊഴിലിൽ സ്ഥിരതയും സ്ഥാനക്കയറ്റവും നേടാനും സ്വന്തമായി വീടും വാഹനവും സമ്പാദ്യവും ഉണ്ടാക്കാനും കുടുംബ ഉത്തരവാദിത്തങ്ങൾ ഭംഗിയായി നിറവേറ്റാനും സാധിക്കുന്ന മികച്ച വളർച്ചയുടെ കാലഘട്ടമാണ്"
-                    4 -> "തൊഴിൽ രംഗത്ത് ഉയർന്ന പദവികളും നേതൃത്വവും വഹിക്കാനും ഭൂമിയും നിക്ഷേപങ്ങളും വഴി സാമ്പത്തിക ഭദ്രത ഉറപ്പാക്കാനും മക്കളുടെ വിദ്യാഭ്യാസ ഉയർച്ചയിൽ അഭിമാനിക്കാനും സാധിക്കുന്ന കാലഘട്ടമാണ്"
-                    5 -> "ജീവിതത്തിലെ ദീർഘകാല പരിശ്രമങ്ങളുടെ നല്ല ഫലങ്ങൾ അനുഭവിക്കാനും മക്കളുടെ മംഗളകർമ്മങ്ങൾ നടത്താനും സമൂഹത്തിൽ വലിയ ആദരവും ബഹുമാനവും നേടാനും സാധിക്കുന്ന സന്തോഷകരമായ കാലഘട്ടമാണ്"
-                    else -> "കുടുംബാംഗങ്ങളുടെയും മക്കളുടെയും സ്നേഹത്തോടെ സമാധാനപൂർണ്ണമായ വിശ്രമജീവിതം നയിക്കാനും പ്രാർത്ഥനയും ആത്മീയ ചിന്തകളുമായി മനഃസമാധാനം അനുഭവിക്കാനും സാധിക്കുന്ന കാലഘട്ടമാണ്"
-                }
+                classification = stageClass,
+                detailedMalayalamNarrative = "$stageContext $verdictNote"
             )
         }
     }
@@ -486,11 +672,48 @@ object CareerAndLifeModulesEngine {
         currentPraty: PratyantardashaPeriod,
         transitReport: TransitAnalysisReport
     ): PeriodicHoroscopeReport {
+        val jupSatSupport = transitReport.planetTransits.filter {
+            it.planet == Planet.JUPITER || it.planet == Planet.SATURN
+        }.count { it.isFavorableFromMoon }
+
+        val dailyMal = when (currentPraty.classification) {
+            PeriodClassification.FAVORABLE ->
+                "${janmaNakshatra.malayalamName} നക്ഷത്രക്കാർക്ക് ഇപ്പോഴത്തെ ${currentPraty.pratyantardashaLord.malayalamName} പ്രത്യന്തരദശ അനുകൂലമായതിനാൽ മുടങ്ങിക്കിടന്ന കാര്യങ്ങൾ മുന്നോട്ടുകൊണ്ടുപോകാൻ നല്ല ദിവസമാണ്"
+            PeriodClassification.MIXED ->
+                "സമ്മിശ്ര ഫലമുള്ള ദിവസമാണ് ചെലവുകളിലും വാഹന യാത്രയിലും സമയനിഷ്ഠയിലും സാധാരണ ജാഗ്രത പാലിക്കുക"
+            PeriodClassification.CHALLENGING ->
+                "പ്രതികൂല പ്രത്യന്തരദശയായതിനാൽ ഇന്ന് തർക്കങ്ങളും തിടുക്കത്തിലുള്ള സാമ്പത്തിക തീരുമാനങ്ങളും ഒഴിവാക്കി സമാധാനത്തോടെ പ്രവർത്തിക്കണം"
+        }
+
+        val weeklyMal = when (currentAntar.classification) {
+            PeriodClassification.FAVORABLE ->
+                "ഈ ആഴ്ചയിൽ തൊഴിലിലും ധനകാര്യത്തിലും പ്രതീക്ഷിച്ച പുരോഗതിയും പുതിയ അവസരങ്ങളും വന്നുചേരാൻ സാധ്യതയുണ്ട്"
+            PeriodClassification.MIXED ->
+                "ഈ ആഴ്ചയിൽ ജോലിഭാരം കൂടാമെങ്കിലും ആലോചിച്ചെടുത്ത തീരുമാനങ്ങളിലൂടെ കാര്യങ്ങൾ നിയന്ത്രണത്തിൽ നിർത്താം"
+            PeriodClassification.CHALLENGING ->
+                "ഈ ആഴ്ചയിൽ തൊഴിൽ സമ്മർദ്ദവും അപ്രതീക്ഷിത ചെലവുകളും ഉണ്ടാകാൻ ഇടയുള്ളതിനാൽ റിസ്ക് എടുക്കരുത്"
+        }
+
+        val monthlyMal = if (jupSatSupport >= 1 && currentAntar.classification != PeriodClassification.CHALLENGING) {
+            "ഗോചരത്തിൽ വ്യാഴ-ശനി പിന്തുണയും അപഹാര അനുകൂല്യവും ചേരുന്നതിനാൽ ഈ മാസം കരിയറിലും കുടുംബത്തിലും ഗുണകരമായ മാറ്റങ്ങൾ പ്രതീക്ഷിക്കാം"
+        } else {
+            "ഗോചര-ദശാ ഫലങ്ങൾ പ്രതികൂലമോ സമ്മിശ്രമോ ആയതിനാൽ ഈ മാസം വലിയ മുതൽമുടക്കുകൾ മാറ്റിവെച്ച് ആരോഗ്യവും സമ്പാദ്യവും സംരക്ഷിക്കാൻ ശ്രദ്ധിക്കണം"
+        }
+
+        val yearlyMal = when {
+            currentMaha.classification == PeriodClassification.FAVORABLE && jupSatSupport >= 1 ->
+                "ഈ വർഷം ${currentMaha.lord.malayalamName} ദശയും അനുകൂല ഗോചരവും ചേർന്ന് വലിയ തൊഴിൽ-സാമ്പത്തിക പുരോഗതിയും ആസ്തി വളർച്ചയും നൽകും"
+            currentMaha.classification == PeriodClassification.CHALLENGING || jupSatSupport == 0 ->
+                "സത്യസന്ധമായ വാർഷിക വിലയിരുത്തൽ ${currentMaha.lord.malayalamName} ദശയിലോ ഗോചരത്തിലോ പ്രതികൂലതയുള്ളതിനാൽ ഈ വർഷം സുരക്ഷിതമായ വളർച്ചയ്ക്കും കടം കുറയ്ക്കുന്നതിനും ആരോഗ്യ കരുതലിനും മുൻഗണന നൽകണം സാഹസിക മാറ്റങ്ങൾ ഒഴിവാക്കുക"
+            else ->
+                "ഈ വർഷം കഠിനാധ്വാനത്തിനനുസരിച്ചുള്ള സ്ഥിരതയും ഘട്ടംഘട്ടമായ മുന്നേറ്റവും ലഭിക്കുന്ന സമ്മിശ്ര കാലഘട്ടമാണ്"
+        }
+
         return PeriodicHoroscopeReport(
-            dailyMal = "ഇന്നത്തെ ദിവസം മനസ്സിന് സന്തോഷവും ഉന്മേഷവും നൽകുന്ന കാര്യങ്ങൾ നടക്കും തൊഴിൽപരമായ കാര്യങ്ങൾ കൃത്യമായ ആസൂത്രണത്തോടെ ചെയ്യുന്നത് നല്ല ഫലം നൽകും കുടുംബാംഗങ്ങളോടും സഹപ്രവർത്തകരോടും സൗമ്യമായി സംസാരിക്കാൻ ശ്രദ്ധിക്കുക",
-            weeklyMal = "ഈ ആഴ്ചയിൽ തൊഴിലിലും പഠനത്തിലും പുതിയ അവസരങ്ങൾ വന്നുചേരും മുൻപ് മാറ്റിവെച്ച പ്രധാന കാര്യങ്ങൾ വിജയകരമായി പൂർത്തിയാക്കാൻ സാധിക്കും സാമ്പത്തിക ഇടപാടുകളിൽ മിതത്വം പാലിക്കുന്നത് ഗുണം ചെയ്യും",
-            monthlyMal = "ഈ മാസം തൊഴിൽ രംഗത്ത് നല്ല പുരോഗതിയും കുടുംബത്തിൽ സമാധാനവും അനുഭവപ്പെടും പുതിയ കാര്യങ്ങൾ തുടങ്ങാനും പരീക്ഷകൾക്കോ ഇന്റർവ്യൂകൾക്കോ തയ്യാറെടുക്കാനും അനുകൂലമായ സമയമാണ് ആരോഗ്യ കാര്യങ്ങളിൽ കൃത്യമായ ദിനചര്യ പാലിക്കുക",
-            yearlyMal = "ഈ വർഷം നിങ്ങളുടെ പരിശ്രമങ്ങൾക്ക് അർഹമായ അംഗീകാരവും സാമ്പത്തിക ഉയർച്ചയും ലഭിക്കുന്ന കാലഘട്ടമാണ് തൊഴിൽ സ്ഥിരത ഗൃഹനിർമ്മാണം കുടുംബത്തിലെ മംഗളകർമ്മങ്ങൾ എന്നിവയ്ക്ക് അനുകൂലമായ സാഹചര്യങ്ങൾ വന്നുചേരും"
+            dailyMal = dailyMal,
+            weeklyMal = weeklyMal,
+            monthlyMal = monthlyMal,
+            yearlyMal = yearlyMal
         )
     }
 
@@ -498,7 +721,7 @@ object CareerAndLifeModulesEngine {
         val isVishti = panchanga.karana.nameEnglish.equals("Vishti", ignoreCase = true)
         val tithiGood = panchanga.tithiNumber !in listOf(4, 8, 9, 14, 15, 30)
         val overallGood = !isVishti && tithiGood
-        val suitability = if (overallGood) PeriodClassification.FAVORABLE else PeriodClassification.MIXED
+        val suitability = if (overallGood) PeriodClassification.FAVORABLE else PeriodClassification.CHALLENGING
 
         return listOf(
             MuhurthamCategoryInfo(
@@ -508,7 +731,7 @@ object CareerAndLifeModulesEngine {
                 currentDaySuitability = suitability,
                 favorableNakshatrasMal = "രോഹിണി മകയിരം മകം ഉത്രം അത്തം ചോതി അനിഴം മൂലം ഉത്രാടം തിരുവോണം ഉത്രട്ടാതി രേവതി",
                 favorableTithisAndKaranasMal = "ദ്വിതീയ തൃതീയ പഞ്ചമി സപ്തമി ദശമി ഏകാദശി ത്രയോദശി തിഥികളും ബുധൻ വ്യാഴം വെള്ളി തിങ്കൾ ദിവസങ്ങളും ശുഭം",
-                currentPanchangaAssessmentMal = if (overallGood) "ശുഭകരം" else "സാധാരണ ദിവസമാണ് പ്രധാന മുഹൂർത്തത്തിന് ശുഭദിനം തിരഞ്ഞെടുക്കുക",
+                currentPanchangaAssessmentMal = if (overallGood) "ശുഭകരം" else "പ്രതികൂല തിഥി/വിഷ്ടി കരണമായതിനാൽ ഈ ദിനം ഒഴിവാക്കി ശുഭദിനം തിരഞ്ഞെടുക്കുക",
                 traditionalGuidelinesMal = "ഭരണി കാർത്തിക ആയില്യം പൂരം തൃക്കേട്ട പൂരാടം പൂരൂരുട്ടാതി നക്ഷത്രങ്ങളും വിഷ്ടി കരണവും ഒഴിവാക്കുക"
             ),
             MuhurthamCategoryInfo(

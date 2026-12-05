@@ -23,7 +23,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.KeralaLocationDatabase
 import com.example.engine.AstronomicalEphemerisEngine
 import com.example.model.*
+import com.example.ui.components.DailyMuhurthaCard
 import com.example.ui.components.PeriodClassificationBadge
+import com.example.ui.theme.AuspiciousEmerald
+import com.example.ui.theme.CautionCoral
+import com.example.ui.theme.MixedAmber
 import com.example.viewmodel.MoreSubScreen
 import java.util.Locale
 
@@ -108,6 +112,7 @@ fun MoreMenuGridView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                     .clickable { onSelectScreen(item.screen) }
                     .testTag("more_item_${item.screen.name.lowercase()}")
             ) {
@@ -162,14 +167,19 @@ fun PanchangaFullModuleView(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                DailyMuhurthaCard(muhurtha = report.dailyMuhurtha)
+            }
+            item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "പഞ്ചാംഗ വിശദാംശങ്ങൾ (${report.birthData.placeNameMalayalam})",
+                            text = "ജന്മ പഞ്ചാംഗ വിശദാംശങ്ങൾ (${report.birthData.placeNameMalayalam})",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -330,53 +340,144 @@ fun YogasAndDoshasFullView(
     onBack: () -> Unit
 ) {
     var showTechDetails by remember { mutableStateOf(false) }
+    val positiveCount = remember(report.yogasAndDoshas) { report.yogasAndDoshas.count { !it.isDosha } }
+    val doshaCount = remember(report.yogasAndDoshas) { report.yogasAndDoshas.count { it.isDosha } }
     Column(modifier = Modifier.fillMaxSize()) {
-        MoreScreenHeader("ജാതകത്തിലെ യോഗങ്ങളും ഫലങ്ങളും", onBack)
+        MoreScreenHeader("ജാതകത്തിലെ യോഗങ്ങളും ദോഷങ്ങളും", onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("yogas_screen_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                 ) {
-                    Text(
-                        text = "നിങ്ങളുടെ ജാതകത്തിലെ പ്രധാന യോഗങ്ങളും ഫലങ്ങളും",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { showTechDetails = !showTechDetails }) {
-                        Text(
-                            text = if (showTechDetails) "സാങ്കേതിക വിവരങ്ങൾ മറയ്ക്കുക" else "സാങ്കേതിക വിവരങ്ങൾ",
-                            fontSize = 12.sp
-                        )
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                color = AuspiciousEmerald.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, AuspiciousEmerald.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                            ) {
+                                Text(
+                                    text = "ശുഭയോഗങ്ങൾ: $positiveCount",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = AuspiciousEmerald,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                            Surface(
+                                color = CautionCoral.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, CautionCoral.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                            ) {
+                                Text(
+                                    text = "ദോഷ/ജാഗ്രതകൾ: $doshaCount",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = CautionCoral,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "ഓരോ യോഗത്തിന്റെയും യഥാർത്ഥ ബലവും ദോഷഭംഗ നിലയും സത്യസന്ധമായി വിലയിരുത്തിയിരിക്കുന്നു.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { showTechDetails = !showTechDetails }) {
+                                Text(
+                                    text = if (showTechDetails) "സാങ്കേതികം മറയ്ക്കുക" else "സാങ്കേതികം",
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
             items(report.yogasAndDoshas) { yoga ->
+                val isDoshaCard = yoga.isDosha
+                val accent = when {
+                    isDoshaCard -> CautionCoral
+                    yoga.strengthClass == YogaStrengthClass.WEAK || yoga.strengthClass == YogaStrengthClass.CANCELLED -> MixedAmber
+                    else -> AuspiciousEmerald
+                }
+                val cardBg = if (isDoshaCard) {
+                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = cardBg),
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("yoga_card_${yoga.id}")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                        .testTag("yoga_card_${yoga.id}")
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = yoga.nameMalayalam.cleanPredictionText(),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = yoga.nameMalayalam.cleanPredictionText(),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = if (isDoshaCard) CautionCoral else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                color = accent.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            ) {
+                                Text(
+                                    text = if (isDoshaCard) "ദോഷ/ജാഗ്രത" else yoga.strengthClass.malayalam.cleanPredictionText(),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
                         Text(
                             text = yoga.detailedMalayalamExplanation.cleanPredictionText(),
                             style = MaterialTheme.typography.bodyLarge
                         )
-                        Text(
-                            text = yoga.positiveIndicationsMal.cleanPredictionText(),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        if (isDoshaCard && yoga.challengingIndicationsMal.isNotBlank()) {
+                            Text(
+                                text = yoga.challengingIndicationsMal.cleanPredictionText(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else if (yoga.positiveIndicationsMal.isNotBlank()) {
+                            Text(
+                                text = yoga.positiveIndicationsMal.cleanPredictionText(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         if (showTechDetails) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                             PanchangaKeyValueRow("ഉൾപ്പെട്ട ഗ്രഹങ്ങൾ", yoga.planetsInvolved.joinToString(" ") { it.malayalamName })

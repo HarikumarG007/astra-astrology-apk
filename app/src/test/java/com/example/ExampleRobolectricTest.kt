@@ -2,12 +2,14 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.KeralaLocationDatabase
 import com.example.engine.AstronomicalEphemerisEngine
@@ -15,6 +17,8 @@ import com.example.engine.TransitAndCompatibilityEngine
 import com.example.model.BirthData
 import com.example.model.DivisionalChartType
 import com.example.model.Gender
+import com.example.model.PeriodClassification
+import com.example.viewmodel.AstraAstrologyViewModel
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +57,42 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun verifyBirthDetailsPreservesNameAndDateWhenLocationSelected() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("nav_tab_jathakam").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("jathakam_subtab_birth_details").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("birth_details_form")
+            .performScrollToNode(hasTestTag("input_birth_name"))
+        composeTestRule.onNodeWithTag("input_birth_name").performTextReplacement("അരുൺ കുമാർ")
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("birth_details_form")
+            .performScrollToNode(hasTestTag("kerala_location_search_input"))
+        composeTestRule.onNodeWithTag("kerala_location_search_input").performTextReplacement("Pandalam")
+        composeTestRule.waitForIdle()
+
+        val pandalamLoc = KeralaLocationDatabase.searchAllLocations("Pandalam").first()
+        composeTestRule.onNodeWithTag("birth_details_form")
+            .performScrollToNode(hasTestTag("location_item_${pandalamLoc.id}"))
+        composeTestRule.onNodeWithTag("location_item_${pandalamLoc.id}").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("birth_details_form")
+            .performScrollToNode(hasTestTag("input_birth_name"))
+        composeTestRule.onNodeWithTag("input_birth_name").assertTextContains("അരുൺ കുമാർ")
+    }
+
+    @Test
+    fun verifyLightThemeIsDefault() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val vm = AstraAstrologyViewModel(app)
+        assertFalse(vm.adminConfig.value.isDarkYinYangTheme)
+    }
+
+    @Test
     fun verifyAdMobIdsAndOneMinuteIntervalConfig() {
         assertEquals("ca-app-pub-3014489851617320~3397441602", com.example.util.AdMobManager.ADMOB_APP_ID)
         assertEquals("ca-app-pub-3014489851617320/5580751819", com.example.util.AdMobManager.BANNER_AD_UNIT_ID)
@@ -86,6 +126,11 @@ class ExampleRobolectricTest {
         val tvmMal = KeralaLocationDatabase.searchLocations("തിരുവനന്തപുരം")
         assertTrue(tvmMal.isNotEmpty())
         assertEquals("Thiruvananthapuram", tvmMal.first().nameEnglish)
+
+        // Verify extended Indian & Gulf search works cleanly
+        val dubaiSearch = KeralaLocationDatabase.searchAllLocations("Dubai")
+        assertTrue(dubaiSearch.isNotEmpty())
+        assertEquals(4.0, dubaiSearch.first().timezoneOffsetHours, 0.01)
     }
 
     @Test
@@ -142,6 +187,38 @@ class ExampleRobolectricTest {
         assertTrue(report1.careerCategories.any { it.id == "kas" })
         assertTrue(report1.yogasAndDoshas.any { it.id == "swiss_shadbala_atibala_yoga" })
         assertTrue(report1.yogasAndDoshas.size >= 4)
+
+        // New Honest Swiss Ephemeris modules: Scorecard, Daily Muhurtha & Personal Guidance
+        assertEquals(6, report1.scorecard.size)
+        assertTrue(report1.scorecard.all { it.scorePercent in 15..98 && it.honestVerdictMal.isNotBlank() })
+
+        val muhurtha = report1.dailyMuhurtha
+        assertNotNull(muhurtha)
+        assertTrue(muhurtha!!.tarabalaNumber in 1..9)
+        assertTrue(muhurtha.chandrabalaHouse in 1..12)
+        assertTrue(muhurtha.rahuKalam.isNotBlank())
+        assertTrue(muhurtha.yamagandam.isNotBlank())
+        assertTrue(muhurtha.gulikaKalam.isNotBlank())
+        assertTrue(muhurtha.abhijitMuhurtham.isNotBlank())
+
+        val guidance = report1.personalGuidance
+        assertNotNull(guidance)
+        assertTrue(guidance!!.beneficialPlanetsMal.isNotBlank())
+        assertTrue(guidance.challengingPlanetsMal.isNotBlank())
+        assertTrue(guidance.luckyRatnaMal.isNotBlank())
+        assertTrue(guidance.worshipDeityMal.isNotBlank())
+
+        // Honest differentiation check: Dashas, Careers, Domains, and Transits should not all collapse to one label
+        val allDashaClasses = report1.mahadashas.map { it.classification }.toSet()
+        val allCareerClasses = report1.careerCategories.map { it.classification }.toSet()
+        val allTransitClasses = report1.transitReport.planetTransits.map { it.classification }.toSet()
+        assertTrue("Mahadasha classifications should differentiate honestly", allDashaClasses.size >= 2)
+        assertTrue("Career categories should differentiate honestly", allCareerClasses.size >= 2)
+        assertTrue(
+            "Transits should reflect mixed/challenging placements honestly",
+            allTransitClasses.contains(PeriodClassification.CHALLENGING) ||
+                allTransitClasses.contains(PeriodClassification.MIXED)
+        )
 
         // Partner appearance must use traditional indication phrasing and predictions must have no dots, commas, or stars
         assertTrue(report1.partnerAppearanceReport.summaryMalayalam.contains("ജാതകത്തിലെ പരമ്പരാഗത സൂചന പ്രകാരം"))
@@ -202,6 +279,8 @@ class ExampleRobolectricTest {
         assertTrue(payload.d9PlanetSigns.isNotEmpty())
         assertTrue(payload.remediesSummaryMal.isNotBlank())
         assertTrue(payload.finalSummaryMal.isNotBlank())
+        assertTrue(payload.finalSummaryMal.contains("ജാതക ബല സൂചിക"))
+        assertTrue(payload.transitSummaryMal.contains("താരാബലം"))
 
         // On real Android ART devices native PdfDocument renders full A4 bytes; in JVM Robolectric native JNI may be stubbed
         val pdfAttempt = runCatching {

@@ -95,8 +95,11 @@ class AstraAstrologyViewModel(application: Application) : AndroidViewModel(appli
     private val _currentTab = MutableStateFlow(MainNavTab.HOME)
     val currentTab: StateFlow<MainNavTab> = _currentTab.asStateFlow()
 
-    private val _jathakamSubTab = MutableStateFlow(JathakamSubTab.RASHI_LAGNA)
+    private val _jathakamSubTab = MutableStateFlow(JathakamSubTab.BIRTH_DETAILS)
     val jathakamSubTab: StateFlow<JathakamSubTab> = _jathakamSubTab.asStateFlow()
+
+    private val _birthFormRevision = MutableStateFlow(0)
+    val birthFormRevision: StateFlow<Int> = _birthFormRevision.asStateFlow()
 
     private val _predictionSubTab = MutableStateFlow(PredictionSubTab.CAREER_GOVT_PSC)
     val predictionSubTab: StateFlow<PredictionSubTab> = _predictionSubTab.asStateFlow()
@@ -318,6 +321,7 @@ class AstraAstrologyViewModel(application: Application) : AndroidViewModel(appli
 
     fun loadSavedHoroscope(entity: SavedHoroscopeEntity) {
         updateAndCalculateBirthData(entity.toBirthData(), navigateToChartAfter = true)
+        _birthFormRevision.update { it + 1 }
         _statusMessage.value = "${entity.name} — ജാതകം സെഷനിലേക്ക് ലോഡ് ചെയ്തു."
     }
 
@@ -338,6 +342,7 @@ class AstraAstrologyViewModel(application: Application) : AndroidViewModel(appli
     fun clearCurrentSessionData() {
         val fresh = BirthData()
         _birthData.value = fresh
+        _birthFormRevision.update { it + 1 }
         _jathakamReport.value = TransitAndCompatibilityEngine.calculateCompleteJathakam(fresh)
         _statusMessage.value = "നിലവിലെ സെഷൻ വിവരങ്ങൾ റീസെറ്റ് ചെയ്തു."
     }

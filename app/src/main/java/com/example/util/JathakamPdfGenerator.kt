@@ -446,35 +446,63 @@ object JathakamPdfGenerator {
         drawMultiline("വസ്തു & വാഹന യോഗം: ${report.propertyVehicleReport.summaryMalayalam}", bodyPaint, 5f)
         drawMultiline("അനുകൂല കാലം: ${report.financeReport.supportivePeriodsMal} | ശ്രദ്ധിക്കേണ്ടത്: ${report.financeReport.cautionPeriodsMal}")
 
-        // SECTION 12: PAST, PRESENT AND FUTURE ANALYSIS
-        drawSectionHeader("12. ഭൂത-വർത്തമാന-ഭാവിക്കാല വിശകലനം (Transits & Yearly Outlook)")
-        drawMultiline("${report.transitReport.jupiterTransitDetailedMal}\n\n${report.transitReport.saturnTransitDetailedMal}\n\n${report.transitReport.dashaTransitCombinedMal}", bodyPaint, 6f)
+        // SECTION 12: PAST, PRESENT AND FUTURE ANALYSIS & LIVE MUHURTHAM
+        drawSectionHeader("12. ഭൂത-വർത്തമാന-ഭാവിക്കാല ഗോചരവും ദിന മുഹൂർത്തവും (Transits & Daily Muhurtham)")
+        drawMultiline("${report.transitReport.jupiterTransitDetailedMal}\n\n${report.transitReport.saturnTransitDetailedMal}\n\n${report.transitReport.rahuKetuTransitDetailedMal}\n\n${report.transitReport.dashaTransitCombinedMal}", bodyPaint, 6f)
+        report.dailyMuhurtha?.let { m ->
+            drawMultiline(
+                """
+                ഇന്നത്തെ ദിന മുഹൂർത്തം (${m.dateFormatted} • ${m.weekdayMal}):
+                • ഇന്നത്തെ നക്ഷത്രം & ചന്ദ്രരാശി: ${m.todayNakshatraMal} (${m.todayChandraRashiMal})
+                • താരാബലം (${m.tarabalaNumber}/9): ${m.tarabalaNameMal} — ${m.tarabalaVerdictMal}
+                • ചന്ദ്രബലം (${m.chandrabalaHouse}-ാം ഭാവം): ${m.chandrabalaVerdictMal}
+                • രാഹുകാലം: ${m.rahuKalam} | യമകണ്ടകാലം: ${m.yamagandam} | ഗുളികകാലം: ${m.gulikaKalam} | അഭിജിത്ത് മുഹൂർത്തം: ${m.abhijitMuhurtham}
+                """.trimIndent(),
+                bodyPaint,
+                6f
+            )
+        }
         drawMultiline("വാർഷിക ഫലസൂചന: ${report.periodicHoroscope.yearlyMal}", bodyPaint, 6f)
         report.lifeTimeline.forEach { stage ->
             drawMultiline("• ${stage.titleMalayalam} [${stage.classification.malayalamLabel}]: ${stage.dominantMahadashaMal}. ${stage.detailedMalayalamNarrative}", bodyPaint, 4f)
         }
 
-        // SECTION 13: REMEDIES (Traditional Beliefs vs Verified Astronomical Facts)
-        drawSectionHeader("13. പരിഹാര മാർഗ്ഗങ്ങൾ (പരമ്പരാഗത വിശ്വാസവും വസ്തുതകളും)")
-        drawMultiline(
+        // SECTION 13: PERSONAL GUIDANCE & REMEDIES (Traditional Beliefs vs Verified Astronomical Facts)
+        drawSectionHeader("13. വ്യക്തിഗത മാർഗ്ഗനിർദ്ദേശവും പരിഹാരങ്ങളും (Personal Guidance & Remedies)")
+        val guidanceBlock = report.personalGuidance?.let { g ->
             """
-            പ്രധാന വ്യക്തത: താഴെ നൽകുന്ന പരിഹാര മാർഗ്ഗങ്ങൾ പരമ്പരാഗത കേരളീയ വൈദിക വിശ്വാസങ്ങളെ അടിസ്ഥാനമാക്കിയുള്ള ആചാര നിർദ്ദേശങ്ങളാണ്; ഇവ ജ്യോതിശാസ്ത്രപരമായി ഗണിച്ച ഗ്രഹനില പോലെ പരീക്ഷണവിധേയമായ ശാസ്ത്രീയ വസ്തുതകളല്ല.
-            
-            1. ജന്മനക്ഷത്ര (${report.janmaNakshatra.malayalamName}) ആചാരങ്ങൾ: പരമ്പരാഗത വിശ്വാസപ്രകാരം നക്ഷത്രവൃക്ഷമായ '${report.janmaNakshatra.vrikshaMal}' പരിപാലിക്കുന്നതും ജന്മനക്ഷത്ര ദിനത്തിൽ സത്കർമ്മങ്ങളും പ്രാർത്ഥനയും നടത്തുന്നതും മനഃശാന്തിക്ക് ഉത്തമമായി കരുതുന്നു.
-            2. ദശാനാഥ പ്രീതി (${report.currentMahadasha.lord.malayalamName} മഹാദശ / ${report.currentAntardasha.antardashaLord.malayalamName} അപഹാരം): ബന്ധപ്പെട്ട വാരങ്ങളിലെ വ്രതം, ദാനധർമ്മങ്ങൾ, ധ്യാനം എന്നിവ ആത്മവിശ്വാസം വളർത്താൻ പരമ്പരാഗതമായി പിന്തുടരുന്നു.
-            3. പ്രായോഗിക വസ്തുത: കർമ്മരംഗത്തെ ചിട്ടയായ അദ്ധ്വാനം, സാമ്പത്തിക അച്ചടക്കം, ആരോഗ്യപരിപാലനം, കുടുംബാംഗങ്ങളോടുള്ള ആശയവിനിമയം എന്നിവയാണ് യഥാർത്ഥ ജീവിത വിജയത്തിന് അടിസ്ഥാനം.
+            1. അനുകൂല യോഗകാരക ഗ്രഹങ്ങൾ: ${g.beneficialPlanetsMal}
+            2. പ്രത്യേക ജാഗ്രത വേണ്ട ഗ്രഹങ്ങൾ: ${g.challengingPlanetsMal}
+            3. രത്നധാരണ നിർദ്ദേശം (Ratna Caution): ${g.luckyRatnaMal}
+            4. ശുഭ ദിനങ്ങളും നിറങ്ങളും ദിക്കും: ${g.luckyDaysMal} • ${g.luckyColorsMal} • ദിക്ക്: ${g.luckyDirectionMal}
+            5. ഇഷ്ടദേവതാ ഉപാസന: ${g.worshipDeityMal}
+            6. ആരോഗ്യ-ജീവിതശൈലി ശ്രദ്ധ: ${g.healthCareFocusMal}
+            7. ജന്മനക്ഷത്ര (${report.janmaNakshatra.malayalamName}) വൃക്ഷം: '${report.janmaNakshatra.vrikshaMal}' പരിപാലിക്കുന്നതും പ്രാർത്ഥനയും മനഃശാന്തിക്ക് ഉത്തമമായി കരുതുന്നു.
+            8. വ്യക്തത: ${g.factualVsTraditionalNoteMal}
             """.trimIndent()
-        )
+        } ?: """
+            1. ജന്മനക്ഷത്ര (${report.janmaNakshatra.malayalamName}) ആചാരങ്ങൾ: നക്ഷത്രവൃക്ഷമായ '${report.janmaNakshatra.vrikshaMal}' പരിപാലിക്കുന്നതും ജന്മനക്ഷത്ര ദിനത്തിൽ സത്കർമ്മങ്ങളും പ്രാർത്ഥനയും നടത്തുന്നതും മനഃശാന്തിക്ക് ഉത്തമമായി കരുതുന്നു.
+            2. ദശാനാഥ പ്രീതി (${report.currentMahadasha.lord.malayalamName} മഹാദശ / ${report.currentAntardasha.antardashaLord.malayalamName} അപഹാരം): ബന്ധപ്പെട്ട വാരങ്ങളിലെ വ്രതം, ദാനധർമ്മങ്ങൾ, ധ്യാനം എന്നിവ ആത്മവിശ്വാസം വളർത്താൻ പരമ്പരാഗതമായി പിന്തുടരുന്നു.
+            3. പ്രായോഗിക വസ്തുത: കർമ്മരംഗത്തെ ചിട്ടയായ അദ്ധ്വാനം, സാമ്പത്തിക അച്ചടക്കം, ആരോഗ്യപരിപാലനം എന്നിവയാണ് യഥാർത്ഥ ജീവിത വിജയത്തിന് അടിസ്ഥാനം.
+        """.trimIndent()
+        drawMultiline(guidanceBlock)
 
-        // SECTION 14: FINAL SUMMARY & DISCLAIMER
-        drawSectionHeader("14. അന്തിമ സംഗ്രഹവും അറിയിപ്പും (Final Summary & Disclaimer)")
+        // SECTION 14: HONEST SCORECARD, FINAL SUMMARY & DISCLAIMER
+        drawSectionHeader("14. സത്യസന്ധമായ ജാതക ബല സൂചികയും അന്തിമ സംഗ്രഹവും (Scorecard & Disclaimer)")
+        if (report.scorecard.isNotEmpty()) {
+            val scorecardLines = report.scorecard.joinToString("\n") { s ->
+                "• ${s.titleMalayalam}: ${s.scorePercent}% [${s.classification.malayalamLabel}] — ${s.honestVerdictMal}"
+            }
+            drawMultiline("ജാതക ബല സൂചിക (Swiss Ephemeris Scorecard):\n$scorecardLines", bodyPaint, 6f)
+        }
         val positives = report.yogasAndDoshas.filter { !it.isDosha }.take(3).joinToString(", ") { it.nameMalayalam }.ifBlank { "ലഗ്ന-നവാംശക ബലം" }
+        val activeDoshas = report.yogasAndDoshas.filter { it.isDosha }.joinToString(", ") { it.nameMalayalam }.ifBlank { "പ്രത്യേക കടുത്ത ദോഷങ്ങൾ കാണുന്നില്ല" }
         drawMultiline(
             """
-            • അനുകൂല സൂചനകൾ: ലഗ്നം ${report.lagnaRashi.malayalamName}, ചന്ദ്രരാശി ${report.chandraRashi.malayalamName}, ജന്മനക്ഷത്രം ${report.janmaNakshatra.malayalamName}. പ്രധാന ശുഭസൂചനകൾ: $positives.
-            • ശ്രദ്ധിക്കേണ്ട മേഖലകൾ: ${report.careerGeneralReport.cautionPeriodsMal} | ${report.financeReport.cautionPeriodsMal}
-            • പ്രധാന കാലഘട്ടങ്ങൾ: നിലവിലെ ${report.currentMahadasha.lord.malayalamName} മഹാദശയും ${report.currentAntardasha.antardashaLord.malayalamName} അപഹാരവും (${report.currentAntardasha.startDateFormatted} - ${report.currentAntardasha.endDateFormatted}).
-            • പൊതുവായ സംഗ്രഹം: കൃത്യമായ ഗണിതശാസ്ത്ര-പരാശര ജ്യോതിഷ കണക്കുകൾ പ്രകാരം ആത്മവിശ്വാസത്തോടെയുള്ള പരിശ്രമവും സമയനിഷ്ഠയും ചേർന്നാൽ തൊഴിൽ, വിദ്യാഭ്യാസം, കുടുംബം, ധനം എന്നിവയിൽ മികച്ച വളർച്ച കൈവരിക്കാം.
+            • ശുഭയോഗങ്ങൾ & ബലമുള്ള മേഖലകൾ: ലഗ്നം ${report.lagnaRashi.malayalamName}, ചന്ദ്രരാശി ${report.chandraRashi.malayalamName}, ജന്മനക്ഷത്രം ${report.janmaNakshatra.malayalamName}. ശുഭയോഗങ്ങൾ: $positives.
+            • ശ്രദ്ധിക്കേണ്ട ദോഷങ്ങളും ജാഗ്രതാ മേഖലകളും: $activeDoshas | ${report.careerGeneralReport.cautionPeriodsMal} | ${report.financeReport.cautionPeriodsMal}
+            • നിലവിലെ ദശ-അപഹാരം: ${report.currentMahadasha.lord.malayalamName} മഹാദശയിൽ ${report.currentAntardasha.antardashaLord.malayalamName} അപഹാരം [${report.currentAntardasha.classification.malayalamLabel}] (${report.currentAntardasha.startDateFormatted} - ${report.currentAntardasha.endDateFormatted}).
+            • സത്യസന്ധമായ സംഗ്രഹം: കൃത്യമായ ഗണിതശാസ്ത്ര-പരാശര ജ്യോതിഷ കണക്കുകൾ പ്രകാരം അനുകൂല കാലഘട്ടങ്ങൾ പരമാവധി പ്രയോജനപ്പെടുത്തുകയും പ്രതികൂല/സമ്മിശ്ര കാലങ്ങളിൽ ജാഗ്രതയോടെയും അച്ചടക്കത്തോടെയും മുന്നേറുകയും വേണം.
             
             അറിയിപ്പ് (Disclaimer): Astra Astrology Malayalam നൽകുന്ന ജാതക ഗണിതവും ഫലപ്രവചനങ്ങളും പരമ്പരാഗത കേരള-പരാശര വൈദിക ജ്യോതിഷ തത്വങ്ങളെ അടിസ്ഥാനമാക്കിയുള്ള സൂചനകൾ മാത്രമാണ്. വൈദ്യശാസ്ത്രപരമോ നിയമപരമോ സാമ്പത്തികമോ ആയ കാര്യങ്ങൾക്ക് അംഗീകൃത വിദഗ്ദ്ധരുടെ ഉപദേശം തേടേണ്ടതാണ്.
             Report ID: $reportId  |  Contact: harikumarg004@gmail.com

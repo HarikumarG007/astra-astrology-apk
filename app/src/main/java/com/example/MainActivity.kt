@@ -98,6 +98,7 @@ fun AstraAstrologyMainApp(
     val predictionSubTab by viewModel.predictionSubTab.collectAsStateWithLifecycle()
     val moreSubScreen by viewModel.moreSubScreen.collectAsStateWithLifecycle()
     val birthData by viewModel.birthData.collectAsStateWithLifecycle()
+    val birthFormRevision by viewModel.birthFormRevision.collectAsStateWithLifecycle()
     val jathakamReport by viewModel.jathakamReport.collectAsStateWithLifecycle()
     val partnerBirthData by viewModel.partnerBirthData.collectAsStateWithLifecycle()
     val compatibilityReport by viewModel.compatibilityReport.collectAsStateWithLifecycle()
@@ -306,6 +307,7 @@ fun AstraAstrologyMainApp(
 
                 MainNavTab.JATHAKAM -> JathakamScreen(
                     birthData = birthData,
+                    birthFormRevision = birthFormRevision,
                     report = jathakamReport,
                     selectedSubTab = jathakamSubTab,
                     validationError = validationError,

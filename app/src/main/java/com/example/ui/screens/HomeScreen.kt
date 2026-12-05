@@ -28,9 +28,16 @@ import com.example.R
 import com.example.engine.AstronomicalEphemerisEngine
 import com.example.model.CompleteJathakamReport
 import com.example.model.cleanPredictionText
+import com.example.ui.components.DailyMuhurthaCard
+import com.example.ui.components.HoroscopeScorecardCard
 import com.example.ui.components.KeralaRashiChakraView
 import com.example.ui.components.PeriodClassificationBadge
+import com.example.ui.components.PersonalGuidanceCard
 import com.example.ui.components.YinYangBalanceMedallion
+import com.example.ui.theme.AuspiciousEmerald
+import com.example.ui.theme.CautionCoral
+import com.example.ui.theme.DeepBronzeDark
+import com.example.ui.theme.RoyalIndigo
 import com.example.viewmodel.*
 
 @Composable
@@ -51,45 +58,56 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Hero Banner Card with Yin-Yang Visual Harmony Balance
+        // 1. Hero Banner Card with Adaptive Light / Dark Editorial Scrim
         item {
+            val heroTitleColor = if (isDarkTheme) Color(0xFFFFD166) else DeepBronzeDark
+            val heroSubtitleColor = if (isDarkTheme) Color(0xFFFBF7EE) else Color(0xFF3E3529)
+            val heroBodyColor = if (isDarkTheme) Color.White else Color(0xFF1C1812)
+            val heroAccentColor = if (isDarkTheme) Color(0xFFFFD166) else RoyalIndigo
+            val heroMetaColor = if (isDarkTheme) Color(0xFFB8C7E0) else Color(0xFF5D5344)
+            val scrimColors = if (isDarkTheme) {
+                listOf(Color(0x9E080D1A), Color(0xEB0B101E))
+            } else {
+                listOf(Color(0xDDFBF7EE), Color(0xF5F6EFE2))
+            }
+
             Card(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.5f else 0.32f),
+                        RoundedCornerShape(20.dp)
+                    )
             ) {
-                Box(modifier = Modifier.fillMaxWidth().height(215.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp)) {
                     Image(
                         painter = painterResource(id = R.drawable.img_kerala_astrology_hero),
                         contentDescription = "Astra Astrology Malayalam Hero Banner",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.matchParentSize()
                     )
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0x99080D1A),
-                                        Color(0xE60B101E)
-                                    )
-                                )
-                            )
+                            .matchParentSize()
+                            .background(Brush.verticalGradient(colors = scrimColors))
                     )
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .padding(18.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 YinYangBalanceMedallion(
                                     size = 38.dp,
                                     onClick = onToggleTheme,
@@ -100,51 +118,103 @@ fun HomeScreen(
                                     Text(
                                         text = "Astra Astrology Malayalam",
                                         style = MaterialTheme.typography.titleLarge,
-                                        color = Color(0xFFFFD166),
+                                        color = heroTitleColor,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "കേരള പാരമ്പര്യ സമ്പൂർണ്ണ വൈദിക ജ്യോതിഷം",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFFFBF7EE),
-                                        fontSize = 12.5.sp
+                                        color = heroSubtitleColor,
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = onRequestSavePrompt,
-                                modifier = Modifier.testTag("home_save_horoscope_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.BookmarkBorder,
-                                    contentDescription = "Save Horoscope Explicitly",
-                                    tint = Color(0xFFFFD166)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = onToggleTheme,
+                                    modifier = Modifier.testTag("home_theme_mode_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                        contentDescription = if (isDarkTheme) "Switch to Light Theme" else "Switch to Dark Theme",
+                                        tint = heroTitleColor
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onRequestSavePrompt,
+                                    modifier = Modifier.testTag("home_save_horoscope_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.BookmarkBorder,
+                                        contentDescription = "Save Horoscope Explicitly",
+                                        tint = heroTitleColor
+                                    )
+                                }
                             }
                         }
 
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.35f else 0.2f)
+                        )
+
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${report.birthData.name} • ${report.birthData.placeNameMalayalam} (${report.birthData.districtMalayalam})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = heroBodyColor,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.25f else 0.14f),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(50))
+                                        .clickable { onNavigateJathakamSub(JathakamSubTab.BIRTH_DETAILS) }
+                                        .testTag("home_edit_birth_button")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Edit Birth Details",
+                                            tint = heroTitleColor,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "തിരുത്തുക",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = heroTitleColor
+                                        )
+                                    }
+                                }
+                            }
                             Text(
-                                text = "${report.birthData.name} • ${report.birthData.placeNameMalayalam} (${report.birthData.districtMalayalam})",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "📅 ${report.birthData.formattedDate} • 🕒 ${report.birthData.formattedTimeWithMalayalamPeriod}",
+                                text = "📅 ${report.birthData.formattedDate} • 🕒 ${report.birthData.formattedTimeWithMalayalamPeriod} • ${report.birthData.gender.malayalam}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFFFD166),
+                                color = heroAccentColor,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = "ലഗ്നം: ${report.lagnaRashi.malayalamName} • കൂറ്: ${report.chandraRashi.malayalamName} • നക്ഷത്രം: ${report.janmaNakshatra.malayalamName} (പാദം ${report.janmaPada})",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFFFE39F)
+                                color = heroBodyColor,
+                                fontWeight = FontWeight.Medium
                             )
                             Text(
                                 text = "${AstronomicalEphemerisEngine.ENGINE_PUBLIC_NAME} • അയനാംശം: ${report.validationSummary.ayanamsaUsedDegrees}",
                                 fontSize = 11.sp,
-                                color = Color(0xFFB8C7E0)
+                                color = heroMetaColor
                             )
                         }
                     }
@@ -326,13 +396,111 @@ fun HomeScreen(
             }
         }
 
+        // 2b. Honest Swiss Ephemeris Horoscope Strength Scorecard
+        item {
+            HoroscopeScorecardCard(scorecard = report.scorecard)
+        }
+
+        // 2c. Live Daily Tarabala, Chandrabala & Muhurtham Timings
+        item {
+            DailyMuhurthaCard(muhurtha = report.dailyMuhurtha)
+        }
+
+        // 2d. Honest Yogas vs Doshas Highlights Summary
+        item {
+            val positiveYogas = report.yogasAndDoshas.filter { !it.isDosha }
+            val doshas = report.yogasAndDoshas.filter { it.isDosha }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                    .testTag("home_yogas_doshas_summary")
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ശുഭ യോഗങ്ങളും ജാഗ്രതാ ദോഷങ്ങളും",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { onNavigateMoreSub(MoreSubScreen.YOGAS_DOSHAS) }) {
+                            Text("എല്ലാം കാണുക →", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            color = AuspiciousEmerald.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(1.dp, AuspiciousEmerald.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "ശുഭ യോഗങ്ങൾ: ${positiveYogas.size}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AuspiciousEmerald
+                                )
+                                Text(
+                                    text = positiveYogas.firstOrNull()?.nameMalayalam?.cleanPredictionText()
+                                        ?: "പ്രത്യേക ശുഭയോഗങ്ങൾ കുറവാണ്",
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+
+                        Surface(
+                            color = CautionCoral.copy(alpha = if (doshas.isNotEmpty()) 0.12f else 0.06f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(1.dp, CautionCoral.copy(alpha = if (doshas.isNotEmpty()) 0.4f else 0.2f), RoundedCornerShape(10.dp))
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "ദോഷ/ജാഗ്രതകൾ: ${doshas.size}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (doshas.isNotEmpty()) CautionCoral else AuspiciousEmerald
+                                )
+                                Text(
+                                    text = doshas.firstOrNull()?.nameMalayalam?.cleanPredictionText()
+                                        ?: "പ്രധാന ദോഷങ്ങൾ കാണുന്നില്ല",
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 3. Today's / Active Panchanga Summary Card (Tithi, Nakshatra, Karana, Vara, Yoga)
         item {
             val p = report.panchanga
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -341,10 +509,11 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "പഞ്ചാംഗ സംഗ്രഹം (Panchanga)",
+                            text = "ജന്മ പഞ്ചാംഗ സംഗ്രഹം (Birth Panchanga)",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { onNavigateMoreSub(MoreSubScreen.PANCHANGA) }) {
                             Text("വിശദമായി →", style = MaterialTheme.typography.labelLarge)
@@ -366,7 +535,9 @@ fun HomeScreen(
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -378,7 +549,8 @@ fun HomeScreen(
                             text = "ഇപ്പോഴത്തെ ദശാകാലവും ഫലവും",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
                         PeriodClassificationBadge(classification = report.currentAntardasha.classification)
                     }
@@ -411,7 +583,9 @@ fun HomeScreen(
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -436,11 +610,13 @@ fun HomeScreen(
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "ഇന്നത്തെ ഫലവും പ്രധാന സമയസൂചനയും",
+                        text = "ഇന്നത്തെ ഫലവും ഗോചര സമയസൂചനയും",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -462,6 +638,11 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        // 7. Personal Guidance & Traditional Remedies Card
+        item {
+            PersonalGuidanceCard(guidance = report.personalGuidance)
         }
     }
 }

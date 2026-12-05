@@ -28,18 +28,20 @@ object YogaAndDoshaEngine {
 
         fun strengthOf(vararg planets: PlanetPosition): YogaStrengthClass {
             val anyDebilitated = planets.any { it.dignity == PlanetaryDignity.DEBILITATED }
+            val anyEnemy = planets.any { it.dignity == PlanetaryDignity.ENEMY_SIGN }
             val anyCombust = planets.any { it.isCombust }
+            val anyLowShadbala = planets.any { it.shadbalaRupas < 4.7 }
             val anyExaltedOrOwn = planets.any {
                 it.dignity == PlanetaryDignity.EXALTED ||
                     it.dignity == PlanetaryDignity.MOOLATRIKONA ||
                     it.dignity == PlanetaryDignity.OWN_SIGN
             }
-            val inDusthana = planets.all { it.houseFromLagna in listOf(6, 8, 12) }
+            val inDusthana = planets.any { it.houseFromLagna in listOf(6, 8, 12) }
             return when {
-                anyDebilitated && inDusthana -> YogaStrengthClass.WEAK
-                anyDebilitated || anyCombust -> YogaStrengthClass.MODIFIED
-                anyExaltedOrOwn && !inDusthana -> YogaStrengthClass.STRONG
-                inDusthana -> YogaStrengthClass.WEAK
+                (anyDebilitated || anyLowShadbala) && inDusthana -> YogaStrengthClass.WEAK
+                anyDebilitated || anyCombust || (anyEnemy && inDusthana) -> YogaStrengthClass.MODIFIED
+                inDusthana || anyEnemy || anyLowShadbala -> YogaStrengthClass.WEAK
+                anyExaltedOrOwn -> YogaStrengthClass.STRONG
                 else -> YogaStrengthClass.MODERATE
             }
         }
@@ -484,6 +486,27 @@ object YogaAndDoshaEngine {
                         detailedMalayalamExplanation = "ചന്ദ്രന്റെ ഇരുവശവും ഗ്രഹങ്ങളില്ലാത്ത അവസ്ഥയ്ക്ക് കേന്ദ്രബന്ധം വഴി കേമദ്രുമ ഭംഗം ലഭിച്ചിരിക്കുന്നതിനാൽ ഭയപ്പെടേണ്ടതില്ല; മറിച്ച് സ്വന്തം കഴിവിൽ വിശ്വസിച്ച് മുന്നേറാൻ ഇത് കരുത്ത് നൽകും."
                     )
                 )
+            } else {
+                results.add(
+                    YogaResult(
+                        id = "kemadruma_dosha",
+                        nameMalayalam = "കേമദ്രുമ ദോഷം (Kemadruma Dosha)",
+                        nameEnglish = "Kemadruma Dosha",
+                        categoryMal = "ചന്ദ്രബല ദോഷ വിചിന്തനം",
+                        isDosha = true,
+                        planetsInvolved = listOf(Planet.MOON),
+                        housesInvolved = listOf(moon.houseFromLagna),
+                        signsInvolved = listOf(moon.rashi),
+                        conditionsSatisfiedMal = "ചന്ദ്രന്റെ 2-ലും 12-ലും ഗ്രഹങ്ങളില്ലാത്തതും കേന്ദ്രഭംഗം ഇല്ലാത്തതുമായ കേമദ്രുമ ദോഷ സ്ഥിതി (${moon.rashi.malayalamName} രാശി, ${moon.houseFromLagna}-ാം ഭാവം) കാണുന്നു.",
+                        strengthClass = YogaStrengthClass.WEAK,
+                        modificationOrCancellationMal = "സ്വപ്രയത്നത്തിലൂടെ മാത്രം വിജയിക്കേണ്ടിവരുന്ന സത്യസന്ധമായ ജാതക സൂചനയാണിത്.",
+                        dashaActivationMal = "ചന്ദ്ര ദശയിലും അപഹാരങ്ങളിലും മനഃസമ്മർദ്ദത്തിനും ഒറ്റപ്പെടൽ തോന്നലിനും സാധ്യത.",
+                        transitRelevanceMal = "ശനി-രാഹു ഗോചര കാലങ്ങളിൽ മാനസിക അസ്വസ്ഥത കൂടാം.",
+                        positiveIndicationsMal = "സ്വന്തം കാലിൽ നിൽക്കാനുള്ള കരുത്തും സ്വതന്ത്ര ചിന്തയും വളർത്താൻ പ്രേരിപ്പിക്കും.",
+                        challengingIndicationsMal = "ചഞ്ചലമനസ്സ്, സാമ്പത്തിക ഉയർച്ചതാഴ്ചകൾ, വൈകാരിക പിന്തുണാ കുറവ്, അമിത ചിന്ത എന്നിവയ്ക്കെതിരെ ജാഗ്രത പാലിക്കണം.",
+                        detailedMalayalamExplanation = "ചന്ദ്രന്റെ ഇരുവശങ്ങളിലും ഗ്രഹങ്ങളില്ലാത്തതും കേന്ദ്രഭംഗം ലഭിക്കാത്തതുമായ യഥാർത്ഥ കേമദ്രുമ ദോഷം ഈ ജാതകത്തിൽ ഉണ്ട്. ജീവിതത്തിൽ സാമ്പത്തിക സ്ഥിരത നേടാൻ സാധാരണയേക്കാൾ കൂടുതൽ കഠിനാധ്വാനവും കൃത്യമായ ആസൂത്രണവും മാനസിക നിയന്ത്രണവും അനിവാര്യമാണ്."
+                    )
+                )
             }
         }
 
@@ -524,7 +547,7 @@ object YogaAndDoshaEngine {
             results.add(
                 YogaResult(
                     id = "vasumathi_yoga",
-                    nameMalayalam = "വsumതി യോഗം (Vasumathi Yoga)",
+                    nameMalayalam = "വസുമതി യോഗം (Vasumathi Yoga)",
                     nameEnglish = "Vasumathi Yoga",
                     categoryMal = "ധന-സമൃദ്ധി യോഗം",
                     isDosha = false,
@@ -917,12 +940,132 @@ object YogaAndDoshaEngine {
                     signsInvolved = listOf(mars.rashi),
                     conditionsSatisfiedMal = "ലഗ്നാൽ ${mars.houseFromLagna}-ാം ഭാവത്തിൽ (${mars.rashi.malayalamName} രാശിയിൽ) കുജൻ സ്ഥിതി ചെയ്യുന്നു.",
                     strengthClass = if (hasCancellation) YogaStrengthClass.MODIFIED else YogaStrengthClass.MODERATE,
-                    modificationOrCancellationMal = if (hasCancellation) "കുജന്റെ രാശിസ്ഥിതി / വ്യാഴബന്ധം മൂലം കുജദോഷത്തിന് ശാസ്ത്രീയമായ ലഘൂകരണം (പരിഹാരം) കാണുന്നു." else "വിവാഹ പൊരുത്തം നോക്കുമ്പോൾ സമാന പാപസാമ്യമുള്ള ജാതകം തിരഞ്ഞെടുക്കുന്നത് ഉത്തമം.",
-                    dashaActivationMal = "കുജ ദശാ-അപഹാര കാലങ്ങളിൽ ക്ഷമയും സംയമനവും പാലിക്കുക.",
+                    modificationOrCancellationMal = if (hasCancellation) "കുജന്റെ രാശിസ്ഥിതി / വ്യാഴബന്ധം മൂലം കുജദോഷത്തിന് ശാസ്ത്രീയമായ ലഘൂകരണം (പരിഹാരം) കാണുന്നു." else "വിവാഹ പൊരുത്തം നോക്കുമ്പോൾ സമാന പാപസാമ്യമുള്ള ജാതകം നിർബന്ധമായും തിരഞ്ഞെടുക്കേണ്ടതാണ്.",
+                    dashaActivationMal = "കുജ ദശാ-അപഹാര കാലങ്ങളിൽ ദാമ്പത്യത്തിലും സംസാരത്തിലും ക്ഷമയും സംയമനവും പാലിക്കുക.",
                     transitRelevanceMal = "കുജൻ 7, 8 ഭാവങ്ങളിൽ ഗോചരം ചെയ്യുമ്പോൾ വാഗ്വാദങ്ങൾ ഒഴിവാക്കുക.",
                     positiveIndicationsMal = "കരിയറിലും കർമ്മരംഗത്തും ധൈര്യവും നേതൃപാടവവും നൽകും.",
-                    challengingIndicationsMal = "ദാമ്പത്യത്തിൽ പരസ്പര ബഹുമാനവും ക്ഷമയും ശീലിക്കണം; ഭയപ്പെടേണ്ടതില്ല.",
-                    detailedMalayalamExplanation = "ജാതകത്തിൽ കുജൻ ${mars.houseFromLagna}-ാം ഭാവത്തിൽ നിൽക്കുന്നു. ${if (hasCancellation) "എന്നിരുന്നാലും ക്ലാസിക്കൽ ജ്യോതിഷ നിയമപ്രകാരം ഈ രാശിസ്ഥിതിയിൽ ദോഷതീവ്രത കുറവാണ്." else "വിവാഹ പൊരുത്ത സമയത്ത് ഗ്രഹനിലയിലെ പാപസാമ്യം പരിശോധിച്ച് ചേർക്കുന്നത് ദാമ്പത്യ ഐക്യത്തിന് സഹായകമാകും."}"
+                    challengingIndicationsMal = if (hasCancellation) "ദാമ്പത്യത്തിൽ പരസ്പര ബഹുമാനവും ക്ഷമയും ശീലിക്കണം." else "ദാമ്പത്യത്തിൽ അഭിപ്രായഭിന്നത, മുൻകോപം, വിവാഹാലോചനകളിലെ കാലതാമസം എന്നിവയ്ക്ക് സാധ്യതയുള്ളതിനാൽ പാപസാമ്യം പരിശോധിക്കണം.",
+                    detailedMalayalamExplanation = "ജാതകത്തിൽ കുജൻ ${mars.houseFromLagna}-ാം ഭാവത്തിൽ നിൽക്കുന്നു. ${if (hasCancellation) "ക്ലാസിക്കൽ ജ്യോതിഷ നിയമപ്രകാരം ഈ രാശിസ്ഥിതിയിൽ ദോഷതീവ്രത കുറഞ്ഞിട്ടുണ്ട്." else "സത്യസന്ധമായി പറഞ്ഞാൽ ഇത് സജീവ കുജദോഷമാണ്; വിവാഹ പൊരുത്ത സമയത്ത് ഗ്രഹനിലയിലെ പാപസാമ്യം കർശനമായി പരിശോധിച്ച് ചേർക്കുന്നത് ദാമ്പത്യ ഐക്യത്തിന് അനിവാര്യമാണ്."}"
+                )
+            )
+        }
+
+        // Grahan Dosha (Sun or Moon conjoined with Rahu or Ketu in the same Rashi)
+        val sunWithNodes = sun.rashi == rahu.rashi || sun.rashi == ketu.rashi
+        val moonWithNodes = moon.rashi == rahu.rashi || moon.rashi == ketu.rashi
+        if (sunWithNodes || moonWithNodes) {
+            val afflictedBodies = buildList {
+                if (sunWithNodes) add("സൂര്യൻ")
+                if (moonWithNodes) add("ചന്ദ്രൻ")
+            }.joinToString(", ")
+            val nodeName = if (sun.rashi == rahu.rashi || moon.rashi == rahu.rashi) "രാഹു" else "കേതു"
+            results.add(
+                YogaResult(
+                    id = "grahan_dosha",
+                    nameMalayalam = "ഗ്രഹണ ദോഷം ($afflictedBodies + $nodeName)",
+                    nameEnglish = "Grahan Dosha",
+                    categoryMal = "ദോഷവിചിന്തനം & ജാഗ്രതാ സൂചന",
+                    isDosha = true,
+                    planetsInvolved = listOfNotNull(
+                        if (sunWithNodes) Planet.SUN else null,
+                        if (moonWithNodes) Planet.MOON else null,
+                        if (nodeName == "രാഹു") Planet.RAHU else Planet.KETU
+                    ),
+                    housesInvolved = listOfNotNull(
+                        if (sunWithNodes) sun.houseFromLagna else null,
+                        if (moonWithNodes) moon.houseFromLagna else null
+                    ).distinct(),
+                    signsInvolved = listOfNotNull(
+                        if (sunWithNodes) sun.rashi else null,
+                        if (moonWithNodes) moon.rashi else null
+                    ).distinct(),
+                    conditionsSatisfiedMal = "$afflictedBodies രാഹു/കേതുവുമായി ഒരേ രാശിയിൽ സംയോഗം ചെയ്തിരിക്കുന്നതിനാൽ ഗ്രഹണ ദോഷം രൂപപ്പെടുന്നു.",
+                    strengthClass = YogaStrengthClass.WEAK,
+                    modificationOrCancellationMal = if (jupiter.aspectedHouses.contains(sun.houseFromLagna) || jupiter.aspectedHouses.contains(moon.houseFromLagna)) "വ്യാഴദൃഷ്ടി ഉള്ളതിനാൽ ദോഷതീവ്രത കുറേശ്ശെ ലഘൂകരിക്കപ്പെടുന്നു." else "ശുഭദൃഷ്ടി കുറവായതിനാൽ മാനസികവും തൊഴിൽപരവുമായ ജാഗ്രത ആവശ്യമാണ്.",
+                    dashaActivationMal = "സൂര്യ-ചന്ദ്ര-രാഹു-കേതു ദശാ അപഹാര കാലങ്ങളിൽ ശ്രദ്ധ വർദ്ധിപ്പിക്കണം.",
+                    transitRelevanceMal = "ഗ്രഹണ കാലങ്ങളിലും രാഹു-കേതു ഗോചരത്തിലും പ്രധാന തീരുമാനങ്ങൾ ആലോചിച്ച് എടുക്കുക.",
+                    positiveIndicationsMal = "ആഴത്തിലുള്ള ചിന്താശേഷിയും അസാധാരണ സാഹചര്യങ്ങളെ നേരിടാനുള്ള കരുത്തും നൽകാം.",
+                    challengingIndicationsMal = "ആത്മവിശ്വാസക്കുറവ്, അനാവശ്യ ഉത്കണ്ഠ, പിതൃ/മാതൃ ആരോഗ്യ ശ്രദ്ധ, തീരുമാനങ്ങളിലെ ആശയക്കുഴപ്പം എന്നിവ ശ്രദ്ധിക്കണം.",
+                    detailedMalayalamExplanation = "$afflictedBodies രാഹു-കേതുക്കളുമായി ചേരുന്നത് ആത്മവിശ്വാസത്തെയോ മനഃസമാധാനത്തെയോ ബാധിക്കാം അതിനാൽ തിടുക്കത്തിൽ തീരുമാനങ്ങൾ എടുക്കാതെ വിദഗ്ധരുമായി ആലോചിച്ച് പ്രവർത്തിക്കണം."
+                )
+            )
+        }
+
+        // Guru Chandal Dosha (Jupiter conjunct Rahu)
+        if (jupiter.rashi == rahu.rashi) {
+            results.add(
+                YogaResult(
+                    id = "guru_chandal_dosha",
+                    nameMalayalam = "ഗുരു-ചണ്ഡാല യോഗ ദോഷം (Guru Chandal)",
+                    nameEnglish = "Guru Chandal Dosha",
+                    categoryMal = "ദോഷവിചിന്തനം & ജാഗ്രതാ സൂചന",
+                    isDosha = true,
+                    planetsInvolved = listOf(Planet.JUPITER, Planet.RAHU),
+                    housesInvolved = listOf(jupiter.houseFromLagna),
+                    signsInvolved = listOf(jupiter.rashi),
+                    conditionsSatisfiedMal = "വ്യാഴവും രാഹുവും ${jupiter.rashi.malayalamName} രാശിയിൽ (${jupiter.houseFromLagna}-ാം ഭാവം) സംയോഗം ചെയ്തിരിക്കുന്നു.",
+                    strengthClass = if (jupiter.dignity in listOf(PlanetaryDignity.EXALTED, PlanetaryDignity.OWN_SIGN)) YogaStrengthClass.MODIFIED else YogaStrengthClass.WEAK,
+                    modificationOrCancellationMal = if (jupiter.dignity in listOf(PlanetaryDignity.EXALTED, PlanetaryDignity.OWN_SIGN)) "വ്യാഴത്തിന് സ്വക്ഷേത്ര/ഉച്ചബലമുള്ളതിനാൽ ദോഷം നിയന്ത്രണവിധേയമാണ്." else "സാമ്പത്തിക വിശ്വാസവഞ്ചനയും തെറ്റായ ഉപദേശങ്ങളും ഒഴിവാക്കാൻ ജാഗ്രത വേണം.",
+                    dashaActivationMal = "വ്യാഴ-രാഹു ദശാ അപഹാര കാലങ്ങളിൽ ഗുരുജനങ്ങളുമായും സാമ്പത്തിക കാര്യങ്ങളുമായും കരുതൽ പാലിക്കുക.",
+                    transitRelevanceMal = "രാഹു-വ്യാഴ ഗോചര സംഗമങ്ങളിൽ കള്ളത്തരങ്ങളിൽ പെടാതെ സൂക്ഷിക്കുക.",
+                    positiveIndicationsMal = "പാരമ്പര്യേതര സാങ്കേതിക-ഗവേഷണ ചിന്താഗതി നൽകാൻ സഹായിക്കും.",
+                    challengingIndicationsMal = "വിദ്യാഭ്യാസ തടസ്സം, സാമ്പത്തിക വഞ്ചന, ഗുരുജനങ്ങളുമായുള്ള അഭിപ്രായവ്യത്യാസം എന്നിവയ്ക്കെതിരെ ജാഗ്രത വേണം.",
+                    detailedMalayalamExplanation = "വ്യാഴവും രാഹുവും ഒരുമിച്ചു നിൽക്കുന്ന ഗുരു-ചണ്ഡാല യോഗം അന്ധമായ വിശ്വാസം മൂലമുള്ള സാമ്പത്തിക നഷ്ടങ്ങളിലേക്കും തെറ്റായ തീരുമാനങ്ങളിലേക്കും നയിക്കാതിരിക്കാൻ പ്രത്യേകം ശ്രദ്ധിക്കേണ്ടതാണ്."
+                )
+            )
+        }
+
+        // Sakata Dosha (Moon in 6, 8, or 12 from Jupiter without Moon in Kendra from Lagna cancellation)
+        val moonFromJup = ((moon.rashi.index - jupiter.rashi.index + 12) % 12) + 1
+        if (moonFromJup in listOf(6, 8, 12) && moon.houseFromLagna !in listOf(1, 4, 7, 10)) {
+            results.add(
+                YogaResult(
+                    id = "sakata_dosha",
+                    nameMalayalam = "ശകട ദോഷം (Sakata Dosha)",
+                    nameEnglish = "Sakata Dosha",
+                    categoryMal = "ദോഷവിചിന്തനം & സാമ്പത്തിക ജാഗ്രത",
+                    isDosha = true,
+                    planetsInvolved = listOf(Planet.MOON, Planet.JUPITER),
+                    housesInvolved = listOf(moon.houseFromLagna, jupiter.houseFromLagna).distinct(),
+                    signsInvolved = listOf(moon.rashi, jupiter.rashi).distinct(),
+                    conditionsSatisfiedMal = "വ്യാഴത്തിൽ നിന്ന് ചന്ദ്രൻ $moonFromJup-ാം ഭാവത്തിലും ലഗ്നകേന്ദ്രത്തിന് പുറത്തുമായതിനാൽ ശകട ദോഷം രൂപപ്പെടുന്നു.",
+                    strengthClass = YogaStrengthClass.MODERATE,
+                    modificationOrCancellationMal = "ഭാഗ്യ-ധന കാര്യങ്ങളിൽ കഠിനാധ്വാനത്തിലൂടെ സ്ഥിരത ഉറപ്പാക്കേണ്ട സ്ഥിതിയാണ്.",
+                    dashaActivationMal = "ചന്ദ്ര-വ്യാഴ ദശാ കാലങ്ങളിൽ ഉയർച്ചതാഴ്ചകൾ അനുഭവപ്പെടാം.",
+                    transitRelevanceMal = "വ്യാഴം അനുകൂലമാകുമ്പോൾ ഫലങ്ങൾ മെച്ചപ്പെടും.",
+                    positiveIndicationsMal = "പ്രതിസന്ധികളിൽ നിന്ന് പാഠം ഉൾക്കൊണ്ട് കരുത്തോടെ തിരിച്ചുവരാനുള്ള ശേഷി.",
+                    challengingIndicationsMal = "വരുമാനത്തിലും തൊഴിലിലും ഇടയ്ക്കിടെയുള്ള മാറ്റങ്ങൾ, സാമ്പത്തിക കരുതൽ ശേഖരം നിർബന്ധമാക്കണം.",
+                    detailedMalayalamExplanation = "ശകട ദോഷം ജീവിതത്തിൽ ചക്രം പോലെ ഉയർച്ചയും താഴ്ചയും നൽകാം. സ്ഥിരമായ സമ്പാദ്യ ശീലവും സാഹസികമായ നിക്ഷേപങ്ങൾ ഒഴിവാക്കുന്നതും ഈ ദോഷത്തെ മറികടക്കാൻ സഹായിക്കും."
+                )
+            )
+        }
+
+        // Honest Lagna Lord / 10th Lord Weakness Warning if genuinely afflicted
+        val lagnaWeak = lagnaLordPos != null && (lagnaLordPos.dignity == PlanetaryDignity.DEBILITATED || lagnaLordPos.isCombust || lagnaLordPos.shadbalaRupas < 4.5 || lagnaLordPos.houseFromLagna in listOf(6, 8, 12))
+        val tenthWeak = tenthLordPos != null && (tenthLordPos.dignity == PlanetaryDignity.DEBILITATED || tenthLordPos.isCombust || tenthLordPos.shadbalaRupas < 4.5 || tenthLordPos.houseFromLagna in listOf(6, 8, 12))
+        if (lagnaWeak || tenthWeak) {
+            val weakPlanets = buildList {
+                if (lagnaWeak) add("ലഗ്നാധിപൻ ${lagnaLord.malayalamName} (${lagnaLordPos!!.houseFromLagna}-ൽ, ${lagnaLordPos.dignity.malayalam})")
+                if (tenthWeak && tenthLord != lagnaLord) add("കർമ്മാധിപൻ ${tenthLord.malayalamName} (${tenthLordPos!!.houseFromLagna}-ൽ, ${tenthLordPos.dignity.malayalam})")
+            }
+            results.add(
+                YogaResult(
+                    id = "lagna_tenth_affliction_warning",
+                    nameMalayalam = "ലഗ്ന-കർമ്മ ഭാവ ബലക്കുറവ് മുന്നറിയിപ്പ്",
+                    nameEnglish = "Lagna / 10th Lord Affliction Alert",
+                    categoryMal = "സത്യസന്ധമായ ജാതക വിലയിരുത്തൽ",
+                    isDosha = true,
+                    planetsInvolved = listOfNotNull(if (lagnaWeak) lagnaLord else null, if (tenthWeak) tenthLord else null).distinct(),
+                    housesInvolved = listOfNotNull(if (lagnaWeak) lagnaLordPos?.houseFromLagna else null, if (tenthWeak) tenthLordPos?.houseFromLagna else null).distinct(),
+                    signsInvolved = listOfNotNull(if (lagnaWeak) lagnaLordPos?.rashi else null, if (tenthWeak) tenthLordPos?.rashi else null).distinct(),
+                    conditionsSatisfiedMal = "Swiss Ephemeris ഷഡ്ബല-ഭാവ പരിശോധനയിൽ ${weakPlanets.joinToString("; ")} എന്നിവയ്ക്ക് ബലക്കുറവോ ദുസ്ഥാന സ്ഥിതിയോ കാണുന്നു.",
+                    strengthClass = YogaStrengthClass.WEAK,
+                    modificationOrCancellationMal = "പ്രകൃത്യാ ഉള്ള ബലക്കുറവായതിനാൽ എളുപ്പവഴികൾക്ക് പകരം കൃത്യമായ ദീർഘകാല ആസൂത്രണം അനിവാര്യമാണ്.",
+                    dashaActivationMal = "ബന്ധപ്പെട്ട ഗ്രഹങ്ങളുടെ ദശാ-അപഹാര കാലങ്ങളിൽ കൂടുതൽ ജാഗ്രത വേണം.",
+                    transitRelevanceMal = "ഗോചരബലമുള്ള കാലങ്ങളിൽ മാത്രം വലിയ കരിയർ ചുവടുവെപ്പുകൾ നടത്തുക.",
+                    positiveIndicationsMal = "പ്രതിസന്ധികൾക്കനുസരിച്ച് ആസൂത്രണം ചെയ്താൽ സുരക്ഷിതമായ വളർച്ച നേടാം.",
+                    challengingIndicationsMal = "ആരോഗ്യ ശ്രദ്ധക്കുറവ്, കരിയറിലെ അസ്ഥിരത, അവസരങ്ങൾ നഷ്ടപ്പെടൽ, തിടുക്കത്തിലുള്ള ജോലി മാറ്റങ്ങൾ എന്നിവ ഒഴിവാക്കണം.",
+                    detailedMalayalamExplanation = "ജാതകത്തിലെ പ്രധാന അടിസ്ഥാന സ്തംഭങ്ങളായ ലഗ്നാധിപനോ പത്താം ഭാവാധിപനോ ദുർബലമായോ ദുസ്ഥാനങ്ങളിലോ ആയതിനാൽ സ്ഥിരത നേടാൻ കഠിനാധ്വാനവും ക്ഷമയും ആരോഗ്യ പരിപാലനവും നിർബന്ധമാണ്."
                 )
             )
         }
